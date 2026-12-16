@@ -25,7 +25,12 @@ def self_test():
         assert (WEB / name).stat().st_size > 0, name
     texts = json.loads((WEB / 'i18n.json').read_text('utf-8'))
     assert set(texts['en']) == set(texts['pl'])
-    print(APP_NAME, __version__, 'OK')
+    say(APP_NAME, __version__, 'OK')
+
+
+def say(*parts):
+    if sys.stdout:   # a windowed build on Windows has no console
+        print(*parts)
 
 
 def running_instance():
@@ -81,7 +86,7 @@ def main(argv=None):
         info.write_text(json.dumps({'port': server.port, 'url': url}), 'utf-8')
     except OSError:
         pass
-    print('%s %s · host %s · phones %s' % (APP_NAME, __version__, url.split('#')[0], room.url or '-'))
+    say('%s %s · host %s · phones %s' % (APP_NAME, __version__, url.split('#')[0], room.url or '-'))
     if not args.no_browser:
         room.clock.later(180, room.quit_if_alone)   # the host screen never opened
         webbrowser.open(host_url(server.port, room.host_token, args.settings))

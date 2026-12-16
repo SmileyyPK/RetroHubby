@@ -395,6 +395,7 @@ class Room:
         playing = bool(self.game and self.phase == 'game' and p.id in self.game.players)
         mine = next((row for row in self.final if row['id'] == p.id), None)
         state = {'t': 'state', 'role': 'phone', 'room': self.code, 'lang': self.settings['lang'],
+                 'motion': self.settings['motion'],
                  'phase': self.phase, 'me': p.public(), 'playing': playing,
                  'game_id': self.game.id if self.game else None,
                  'game': self.game.phone_view(p.id) if playing else None,

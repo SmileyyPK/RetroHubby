@@ -4,9 +4,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-DEFAULTS = {'lang': 'en', 'rounds': 5, 'sound': True, 'max_players': 8}
+DEFAULTS = {'lang': 'en', 'rounds': 5, 'max_players': 8, 'volume': 75, 'scale': 100, 'motion': True}
 ROUNDS = (3, 5, 8)
 LOBBY_SIZES = (8, 10, 12, 14, 16)
+VOLUMES = (0, 25, 50, 75, 100)
+SCALES = (100, 115, 130)          # big-screen text size in percent, for a TV across the room
 LANGS = ('en', 'pl')
 
 
@@ -32,10 +34,17 @@ class Settings:
             self.data['lang'] = values['lang']
         if values.get('rounds') in ROUNDS:
             self.data['rounds'] = values['rounds']
-        if values.get('max_players') in LOBBY_SIZES and not isinstance(values.get('max_players'), bool):
-            self.data['max_players'] = values['max_players']
-        if isinstance(values.get('sound'), bool):
-            self.data['sound'] = values['sound']
+        for key, allowed in (('max_players', LOBBY_SIZES), ('volume', VOLUMES), ('scale', SCALES)):
+            if values.get(key) in allowed and not isinstance(values.get(key), bool):
+                self.data[key] = values[key]
+        if isinstance(values.get('sound'), bool) and 'volume' not in values:
+            # Versions before 0.5 had only sound on/off.
+            if not values['sound']:
+                self.data['volume'] = 0
+            elif not self.data['volume']:
+                self.data['volume'] = DEFAULTS['volume']
+        if isinstance(values.get('motion'), bool):
+            self.data['motion'] = values['motion']
         if save:
             self.save()
 

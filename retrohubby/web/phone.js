@@ -242,6 +242,7 @@
       pending = null; error = '';
     } else if (msg.t === 'state') {
       S = msg;
+      document.body.classList.toggle('still', S.motion === false);
       if (S.phase !== 'lobby') editing = false;
       if (S.game) {
         countEnd = performance.now() + S.game.ends_in * 1000;

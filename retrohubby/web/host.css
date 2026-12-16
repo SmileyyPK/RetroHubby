@@ -1,5 +1,5 @@
 /* Big screen: sized in viewport units so it reads from the sofa on a TV. */
-body.host { font-size: clamp(15px, 1.15vw, 26px); overflow: hidden; }
+body.host { font-size: calc(clamp(15px, 1.15vw, 26px) * var(--scale, 1)); overflow: hidden; }
 .small { font-size: .85em; }
 .center { text-align: center; }
 .err { color: var(--err); }

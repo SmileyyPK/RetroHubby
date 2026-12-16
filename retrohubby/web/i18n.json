@@ -267,7 +267,10 @@
     "aw_eagle": "Eagle eye",
     "aw_eagle_v": "{v} photos guessed",
     "aw_diver": "Deepest dive",
-    "aw_diver_v": "{v} m"
+    "aw_diver_v": "{v} m",
+    "volume": "Volume",
+    "scale": "Text size",
+    "motion": "Animations"
   },
   "pl": {
     "tagline": "Gry imprezowe na dużym ekranie. Telefony są kontrolerami.",
@@ -537,6 +540,9 @@
     "aw_eagle": "Sokole oko",
     "aw_eagle_v": "Odgadnięte zdjęcia: {v}",
     "aw_diver": "Najgłębsze zejście",
-    "aw_diver_v": "{v} m"
+    "aw_diver_v": "{v} m",
+    "volume": "Głośność",
+    "scale": "Wielkość napisów",
+    "motion": "Animacje"
   }
 }

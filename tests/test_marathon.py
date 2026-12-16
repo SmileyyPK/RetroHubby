@@ -36,6 +36,15 @@ class LobbySizeTest(unittest.TestCase):
         s.update({'max_players': 16})
         self.assertEqual(Settings(s.path)['max_players'], 16)
 
+    def test_old_sound_switch_becomes_volume(self):
+        s = Settings(Path(tempfile.mkdtemp()) / 's.json')
+        s.path.write_text('{"lang": "pl", "sound": false}', 'utf-8')
+        self.assertEqual(Settings(s.path)['volume'], 0)
+        s.update({'sound': True})
+        self.assertEqual(s['volume'], 75)
+        s.update({'volume': 25, 'sound': False})          # an explicit volume wins
+        self.assertEqual(s['volume'], 25)
+
     def test_sixteen_players_with_their_own_colours(self):
         room, clock, h, _ = ready_room([])
         send(room, h, t='settings', values={'max_players': 16})

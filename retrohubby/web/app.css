@@ -88,3 +88,8 @@ button, input { font: inherit; color: inherit; }
 @keyframes pulse { 50% { opacity: .45 } }
 .pop { animation: pop .25s cubic-bezier(.2,.8,.2,1.4) both; }
 .pulse { animation: pulse 1.4s ease-in-out infinite; }
+/* Animations off (setting or system preference): nothing moves on its own. */
+body.still *, body.still *::before, body.still *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

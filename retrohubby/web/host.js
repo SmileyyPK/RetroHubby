@@ -14,12 +14,13 @@
 
   // --- sound ----------------------------------------------------------------
   function beep(freq, dur, type, delay) {
-    if (!S || !S.settings.sound) return;
+    const volume = S ? S.settings.volume / 100 : 0;
+    if (!volume) return;
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
       const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + (delay || 0);
       o.type = type || 'square'; o.frequency.value = freq;
-      g.gain.setValueAtTime(.08, at); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+      g.gain.setValueAtTime(.11 * volume, at); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
       o.connect(g).connect(audio.destination); o.start(at); o.stop(at + dur);
     } catch (e) { /* no audio device */ }
   }
@@ -275,7 +276,12 @@
     seg($('#setLang'), ['en', 'pl'], S.settings.lang, v => v === 'en' ? 'English' : 'Polski', 'lang');
     seg($('#setRounds'), [3, 5, 8], S.settings.rounds, String, 'rounds');
     seg($('#setMax'), [8, 10, 12, 14, 16], S.settings.max_players, String, 'max_players');
-    seg($('#setSound'), [true, false], S.settings.sound, v => t(v ? 'on' : 'off'), 'sound');
+    seg($('#setVolume'), [0, 25, 50, 75, 100], S.settings.volume, v => v ? String(v) : t('off'), 'volume');
+    seg($('#setScale'), [100, 115, 130], S.settings.scale, v => v + '%', 'scale');
+    seg($('#setMotion'), [true, false], S.settings.motion, v => t(v ? 'on' : 'off'), 'motion');
+    // Bigger text for a TV across the room; calm screen without animations.
+    document.body.style.setProperty('--scale', String(S.settings.scale / 100));
+    document.body.classList.toggle('still', !S.settings.motion);
   }
   $('#setBtn').onclick = () => { $('#settings').hidden = false; };
   $('#closeSet').onclick = () => { $('#settings').hidden = true; };

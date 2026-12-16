@@ -81,6 +81,7 @@ class Room:
         self.cancel_between = None
         self.game = None
         self.final = []
+        self.awards = []           # titles earned in this game (or this whole marathon)
         self.decks = {}            # game content drawn without repeats for the whole evening
         self.seen = Seen(Path(settings.path).parent / 'seen.json' if getattr(settings, 'path', None) else None)
         self.url = ''              # address phones open; set by the server
@@ -190,6 +191,7 @@ class Room:
         for p in self.players.values():
             p.score = 0
         self.final = []
+        self.awards = []
         self.launch(self.marathon['queue'][0] if self.marathon else game_id, ids)
 
     def launch(self, game_id, ids):
@@ -237,6 +239,10 @@ class Room:
 
     def finish(self, standings: list):
         """Called by the game when its last round is over."""
+        if self.game:
+            won = self.game.winners()
+            # A marathon keeps one title per game, so the results screen stays readable.
+            self.awards.extend(won[:1] if self.marathon else won)
         if self.marathon:
             m = self.marathon
             for row in standings:
@@ -274,6 +280,7 @@ class Room:
         self.game = None
         self.phase = 'lobby'
         self.final = []
+        self.awards = []
 
     def remove(self, pid, reason):
         p = self.players.pop(pid, None) if isinstance(pid, int) else None
@@ -371,7 +378,7 @@ class Room:
                           for g in GAMES.values()],
                 'players': [p.public() for p in self.players.values()],
                 'game': self.game.host_view() if self.game and self.phase == 'game' else None,
-                'final': self.final}
+                'final': self.final, 'awards': self.awards if self.phase == 'results' else []}
 
     def marathon_view(self):
         m = self.marathon
@@ -391,7 +398,8 @@ class Room:
                  'phase': self.phase, 'me': p.public(), 'playing': playing,
                  'game_id': self.game.id if self.game else None,
                  'game': self.game.phone_view(p.id) if playing else None,
-                 'final': mine, 'players': len(self.final), 'marathon': self.marathon_view()}
+                 'final': mine, 'players': len(self.final), 'marathon': self.marathon_view(),
+                 'awards': [a for a in self.awards if p.id in a['ids']] if self.phase == 'results' else []}
         if not playing and self.game and self.phase == 'game':
             # A latecomer watches: which game, which round, its rules.
             state['watch'] = dict(progress or {}, title=self.game.title)

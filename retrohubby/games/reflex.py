@@ -41,6 +41,7 @@ def plan(rounds: int, rng) -> list:
 class ReflexRush(Game):
     id = 'reflex'
     title = 'Reflex Rush'
+    awards = (('fastest', 'reaction', 'low'), ('masher', 'mash', 'high'))
 
     def begin(self):
         self.order = plan(self.rounds, self.rng)
@@ -110,6 +111,11 @@ class ReflexRush(Game):
         else:
             key = lambda pid: self.results[pid]['value']
         valid.sort(key=key)
+        for pid in valid:
+            if self.kind in ('reaction', 'decoy'):
+                self.note('reaction', pid, self.results[pid]['value'], 'min')
+            elif self.kind == 'mash':
+                self.note('mash', pid, self.results[pid]['value'], 'max')
         self.points = place_points(valid, key)
         for pid, pts in self.points.items():
             self.score[pid] += pts

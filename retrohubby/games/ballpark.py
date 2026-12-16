@@ -30,6 +30,7 @@ class Ballpark(Game):
     id = 'ballpark'
     title = 'Ballpark'
     content = 'ballpark'
+    awards = (('bullseye', 'closest', 'high'),)
 
     def begin(self):
         self.questions = self.room.deck(self.content).draw(self.rounds)
@@ -69,6 +70,9 @@ class Ballpark(Game):
         order = sorted(self.guesses, key=dist)
         self.points = place_points(order, dist)
         self.places = places(order, dist)
+        for pid, place in self.places.items():
+            if place == 1:
+                self.note('closest', pid)
         best = min((abs(o['value'] - answer) for o in self.options), default=None)
         for pid, choice in self.bets.items():
             if best is not None and abs(self.options[choice]['value'] - answer) == best:

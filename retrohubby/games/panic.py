@@ -160,6 +160,7 @@ def make_room_puzzle(rng, count: int):
 class PanicRoom(Game):
     id = 'panic'
     title = 'PanicRoom'
+    awards = (('keyholder', 'opened', 'high'),)
 
     def begin(self):
         self.round = -1
@@ -221,6 +222,7 @@ class PanicRoom(Game):
         if self.cool.get(pid, 0) > now:
             return
         if press == self.answer:
+            self.note('opened', pid)
             self.finish_room(True)
             return
         self.strikes += 1

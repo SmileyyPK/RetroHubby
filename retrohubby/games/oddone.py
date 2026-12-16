@@ -27,6 +27,7 @@ class OddOneOut(Game):
     title = 'Odd One Out'
     min_players = 3
     content = 'oddone'
+    awards = (('sherlock', 'found', 'high'), ('chameleon', 'escaped', 'high'))
 
     def begin(self):
         self.pairs = self.room.deck(self.content).draw(self.rounds)
@@ -68,11 +69,13 @@ class OddOneOut(Game):
         for voter, choice in self.votes.items():
             if choice == self.odd:
                 self.gained[voter] = FOUND
+                self.note('found', voter)
         fooled = sum(1 for pid in self.voters() if self.votes.get(pid) != self.odd)
         bonus = HIDDEN * fooled
         top = max(counts.values(), default=0)
         if counts.get(self.odd, 0) < top:
             bonus += ESCAPED
+            self.note('escaped', self.odd)
         if bonus:
             self.gained[self.odd] = bonus
         self.counts = counts

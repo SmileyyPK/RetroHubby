@@ -31,6 +31,7 @@ class WhoSaidIt(Game):
     title = 'Who Said It?'
     min_players = 3
     content = 'whosaid'
+    awards = (('detective', 'correct', 'high'), ('mystery', 'fooled', 'high'))
 
     @classmethod
     def rounds_for(cls, setting: int) -> int:
@@ -90,8 +91,10 @@ class WhoSaidIt(Game):
         for voter, choice in self.votes.items():
             if choice == self.author:
                 self.gained[voter] = self.gained.get(voter, 0) + CORRECT
+                self.note('correct', voter)
             else:
                 self.gained[self.author] = self.gained.get(self.author, 0) + FOOLED
+                self.note('fooled', self.author)
         for pid, pts in self.gained.items():
             self.score[pid] += pts
         self.until(REVEAL)

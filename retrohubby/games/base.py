@@ -29,6 +29,7 @@ class Game:
     title = ''          # shown as is in every language
     min_players = 2
     content = None      # name of a file in retrohubby/content, drawn through room.deck()
+    awards = ()         # (award key, stat, 'high' | 'low'): who gets a title at the end
 
     @classmethod
     def rounds_for(cls, setting: int) -> int:
@@ -45,6 +46,7 @@ class Game:
         self.stopped = False
         self.cancels = []
         self.deadline = 0.0
+        self.stats = {}     # stat -> {pid: value}, for the awards
 
     # --- timers -------------------------------------------------------------
     def later(self, delay: float, fn):
@@ -86,6 +88,31 @@ class Game:
         order = sorted(self.players, key=lambda pid: -self.score[pid])
         place = places(order, lambda pid: self.score[pid])
         return [{'id': pid, 'score': self.score[pid], 'place': place[pid]} for pid in order]
+
+    # --- awards -------------------------------------------------------------
+    def note(self, stat: str, pid, value=1, how: str = 'sum'):
+        """Count something for the awards: how = sum | max | min."""
+        table = self.stats.setdefault(stat, {})
+        if pid not in table or how == 'sum':
+            table[pid] = table.get(pid, 0) + value if how == 'sum' else value
+        elif how == 'max':
+            table[pid] = max(table[pid], value)
+        else:
+            table[pid] = min(table[pid], value)
+
+    def winners(self) -> list:
+        """The game's awards: [{'key', 'game', 'ids', 'value'}]; ties share an award."""
+        out = []
+        for key, stat, better in self.awards:
+            table = {pid: v for pid, v in self.stats.get(stat, {}).items() if pid in self.room.players}
+            if not table:
+                continue
+            best = max(table.values()) if better == 'high' else min(table.values())
+            if better == 'high' and best <= 0:
+                continue
+            out.append({'key': key, 'game': self.id, 'value': best,
+                        'ids': sorted(pid for pid, v in table.items() if v == best)})
+        return out
 
     # --- to override --------------------------------------------------------
     def begin(self):

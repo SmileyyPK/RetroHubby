@@ -57,6 +57,7 @@ class Retrollion(Game):
     id = 'retrollion'
     title = 'Retrollion'
     content = 'retrollion'
+    awards = (('diver', 'deepest', 'high'),)
 
     @classmethod
     def rounds_for(cls, setting: int) -> int:
@@ -93,6 +94,7 @@ class Retrollion(Game):
             self.results[pid] = {'answer': i, 'tier': tier, 'listed': listed, 'shared': counts[i] > 1,
                                  'points': POINTS[tier], 'metres': POINTS[tier] * METRES}
             self.score[pid] += POINTS[tier] * METRES
+            self.note('deepest', pid, POINTS[tier] * METRES, 'max')
         self.until(REVEAL)
         self.later(REVEAL, self.next_round)
 

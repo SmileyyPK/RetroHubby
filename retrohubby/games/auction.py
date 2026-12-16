@@ -25,6 +25,7 @@ class JunkAuction(Game):
     id = 'auction'
     title = 'Junk Auction'
     content = 'auction'
+    awards = (('bargain', 'profit', 'high'),)
 
     def begin(self):
         self.items = self.room.deck(self.content).draw(self.rounds)
@@ -73,6 +74,7 @@ class JunkAuction(Game):
         if self.leader is not None:
             self.coins[self.leader] -= self.bid
             self.won[self.leader] += self.value
+            self.note('profit', self.leader, self.value - self.bid, 'max')
             if self.leader != self.appraiser and self.appraiser in self.coins:
                 self.fee = int(self.bid * FEE)
                 self.coins[self.appraiser] += self.fee

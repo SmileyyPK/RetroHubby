@@ -27,6 +27,7 @@ ROUNDS = {3: 3, 5: 4, 8: 6}
 class ZoomOut(Game):
     id = 'zoom'
     title = 'Zoom Out'
+    awards = (('eagle', 'spotted', 'high'),)
     min_players = 3
 
     @classmethod
@@ -97,6 +98,7 @@ class ZoomOut(Game):
             if matches(text, {'x': self.label}):
                 left = max(0.0, 1 - (now - self.started) / ZOOM_TIME)
                 self.right[pid] = int(FIRST * (1 if not self.right else .6) + SPEED * left)
+                self.note('spotted', pid)
                 if all(p in self.right for p in self.guessers()):
                     self.reveal()
             else:

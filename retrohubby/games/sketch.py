@@ -64,6 +64,7 @@ class SketchRelay(Game):
     title = 'Sketch Relay'
     min_players = 3
     content = 'sketch'
+    awards = (('artist', 'drawn', 'high'),)
 
     @classmethod
     def rounds_for(cls, setting: int) -> int:
@@ -127,6 +128,8 @@ class SketchRelay(Game):
             for k, item in enumerate(items):
                 if item['kind'] == 'guess' and item['value'] and matches(item['value'], chain['prompt']):
                     item['right'] = True
+                    if k and items[k - 1]['kind'] != 'guess':
+                        self.note('drawn', items[k - 1]['by'])
                     for pid in (item['by'], items[k - 1]['by']):
                         chain['gained'][pid] = chain['gained'].get(pid, 0) + GUESS
             if items and items[-1].get('right'):

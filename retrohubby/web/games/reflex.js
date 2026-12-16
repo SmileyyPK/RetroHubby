@@ -53,9 +53,9 @@
         const progress = id => (g.answered.includes(id) && g.taps[id] != null ? g.taps[id] : g.progress[id]) || 0;
         return h('div.mash', null,
           g.step === 'count' ? h('h1.pixel.huge.pop', null, c.countdown()) : h('h1.pixel.huge.red', null, t('tap') + '!'),
-          h('div.bars', null, g.players.map(c.player).map(p => {
+          h('div.bars' + (g.players.length > 8 ? '.many' : ''), null, g.players.map(c.player).map(p => {
             const v = progress(p.id);
-            return h('div.mbar', null, c.av(p, 40), h('div.bar', null, h('i', {style: {width: Math.min(100, v / max * 100) + '%', background: p.color}})),
+            return h('div.mbar', null, c.av(p, g.players.length > 8 ? 28 : 40), h('div.bar', null, h('i', {style: {width: Math.min(100, v / max * 100) + '%', background: p.color}})),
               h('b.pixel', null, String(v)));
           })),
           g.step === 'go' ? h('div.bar.wide', null, h('i', {'data-bar': String(g.mash_time)})) : null);

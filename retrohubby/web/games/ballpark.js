@@ -34,9 +34,10 @@
       if (g.step === 'bet') {
         return h('div.bp', null, h('h2.question.small', null, pick(g.question)),
           h('p.muted', null, t('bp_bet')),
-          h('div.options', null, g.options.map(o => h('div.option.panel', null,
+          // Up to 16 different guesses: smaller cards so they all fit.
+          h('div.options' + (g.options.length > 8 ? '.many' : ''), null, g.options.map(o => h('div.option.panel', null,
             h('b.mono', null, fmt(o.value, g)),
-            h('div.owners', null, o.ids.map(id => c.av(c.player(id), 36)))))),
+            h('div.owners', null, o.ids.map(id => c.av(c.player(id), g.options.length > 8 ? 26 : 36)))))),
           h('div.bar.wide', null, h('i', {'data-bar': '15'})), c.answered(g));
       }
       return c.rankTable(t('round_results'), g.ranking,

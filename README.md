@@ -38,7 +38,7 @@
 |---|---|
 | **Computer / TV** | Start RetroHubby. The lobby shows a big QR code, the room code and who has joined. |
 | **Phone** | Scan the QR code, type a nickname, doodle an avatar, tap **I'm ready**. |
-| **Computer** | Pick a game and press **Start game** once at least 2 players are ready (up to 8). |
+| **Computer** | Pick a game and press **Start game** once enough players are ready (2–3 minimum, up to 8). |
 | **Big screen** | Shows the whole game: challenges, countdowns, round results, podium and tonight's totals. |
 | **Phone** | Shows only your private stuff: the tap zone, your result, your place, **Play again**. |
 
@@ -76,11 +76,13 @@ in English by default; Polish is one click away in Settings, and every phone fol
 
 ## 🎮 Games
 
-| Game | Type | How it works |
-|---|---|---|
-| **Reflex Rush** | skill | Lightning challenges, one per round, shuffled so you never get the same one twice in a row. |
+| Game | Type | Players | How it works |
+|---|---|---|---|
+| **Reflex Rush** | skill | 2–8 | Lightning challenges, one per round, shuffled so you never get the same one twice in a row. |
+| **Ballpark** | trivia | 2–8 | A number question nobody knows exactly ("How tall is Mount Everest?"). Everyone types a guess, then bets on the guess they think is closest. |
+| **Who Said It?** | social | 3–8 | Everyone answers a question about themselves. The answers appear one by one and the others vote on who wrote each. |
 
-Reflex Rush challenges:
+### Reflex Rush
 
 | Challenge | Rule | Best result |
 |---|---|---|
@@ -90,8 +92,36 @@ Reflex Rush challenges:
 | **Mash** | Tap as many times as you can in 5 seconds. Live bars on the big screen. | Most taps |
 
 Points per round: 1000, 800, 650, 500, 400, 300, 200, 100 by place; ties share the better place;
-a fault or no answer gets 0. More games are planned (trivia, drawing, bluffing and co-op).
+a fault or no answer gets 0.
 
+### Ballpark
+
+| Step | On the phone | Points |
+|---|---|---|
+| Guess | Type a number (35 s). Both `1 234,5` and `1,234.5` work. | By place, closest first |
+| Bet | Pick the guess you think is closest (15 s). | +300 if you picked the closest one |
+| Reveal | The real answer, your guess and your points. | |
+
+36 questions in English and Polish, drawn without repeats for the whole evening. The answers stay on
+the computer until the reveal; phones never receive them early.
+
+### Who Said It?
+
+| Step | On the phone | Points |
+|---|---|---|
+| Write | Answer the prompt in up to 80 characters (60 s). | |
+| Guess | Each answer appears on the big screen; vote for its author (20 s). You cannot vote on your own. | +500 for a right guess |
+| Reveal | Who wrote it and who guessed right. | +250 to the author for every player fooled |
+
+Every prompt plays one answer per player, so the game uses 2, 3 or 4 prompts for the 3, 5 or 8 rounds
+setting. 30 prompts in English and Polish.
+
+More games are planned (co-op, drawing, bluffing and more).
+
+<p align="center">
+  <img src="assets/screenshots/host-ballpark.jpg" width="49%" alt="Ballpark: bet on the closest guess">
+  <img src="assets/screenshots/host-whosaid.jpg" width="49%" alt="Who Said It?: the author is revealed">
+</p>
 <p align="center">
   <img src="assets/screenshots/host-round.jpg" width="49%" alt="Round results on the big screen">
   <img src="assets/screenshots/host-results.jpg" width="49%" alt="Final podium and tonight's totals">
@@ -141,7 +171,7 @@ Open **Settings** in the top-right corner of the host screen.
 | Setting | Options | Default |
 |---|---|---|
 | Language | English, Polski | English |
-| Rounds | 3, 5, 8 | 5 |
+| Rounds | 3, 5, 8 (Who Said It?: 2, 3, 4 prompts) | 5 |
 | Sound | On, Off | On |
 
 Settings are saved in `~/.retrohubby/settings.json` (Windows: `%USERPROFILE%\.retrohubby`).
@@ -186,10 +216,10 @@ Requires Python 3.12. The app itself uses only the standard library.
 git clone https://github.com/SmileyyPK/RetroHubby.git
 cd RetroHubby
 python -m retrohubby                 # start; the host screen opens in the browser
-python -m unittest -v                # room, game, WebSocket and server tests
+python -m unittest -v                # room, games, content, WebSocket and server tests
 python -m retrohubby --self-test     # checks the bundled web files and translations
 
-# full game in Chromium: a host and three phones, screenshots in build/shots
+# every game in Chromium: a host and three phones, EN and PL, screenshots in build/shots
 python -m pip install playwright pillow && python -m playwright install chromium
 python -m tests.browser
 
@@ -213,9 +243,13 @@ retrohubby/
   games/
     base.py        game interface, timers, places and points
     reflex.py      Reflex Rush
+    ballpark.py    Ballpark
+    whosaid.py     Who Said It?
+  content/         questions and prompts (EN/PL), kept out of web/ so answers never reach phones early
   web/
-    host.html/js/css   big screen: lobby with QR, game, results, settings
-    phone.html/js/css  controller: join, avatar, tap zone, own result
+    host.html/js/css   big screen: lobby with QR and game picker, results, settings
+    phone.html/js/css  controller: join, avatar, own result
+    games/<id>.js      each game's big-screen and phone views
     common.js          texts, DOM helper, reconnecting socket
     i18n.json          every interface text in English and Polish
 packaging/         build.py (PyInstaller + smoke test), make_icon.py
@@ -224,7 +258,8 @@ tests/             unit tests + browser.py (end-to-end in Chromium)
 
 Every message from a socket goes through `Room.handle()` under one lock. After each change the room
 pushes a fresh state: the full picture to the host screen and a personal view to each phone. A new
-game is one class in `games/` with `begin`, `input`, `host_view` and `phone_view`.
+game is a class in `games/` (`begin`, `input`, `host_view`, `phone_view`), a view module in
+`web/games/<id>.js` and, if it needs content, a JSON file in `content/`.
 
 ## Releasing a new version
 

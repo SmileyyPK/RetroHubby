@@ -67,12 +67,18 @@ in English by default; Polish is one click away in Settings, and every phone fol
 |---|---|---|
 | 📱 | **Join by QR** | The camera opens the game page straight away. No app, no account. The address and the 4-letter room code also work by hand. |
 | 🎨 | **Doodled avatars** | Each player draws an avatar on the phone; it appears in the lobby, during the game and on the podium. |
-| 🔁 | **Rejoin without losing anything** | Lock the phone, refresh, lose Wi-Fi for a moment: the phone comes back as the same player with the same score. |
+| 🔁 | **Rejoin without losing anything** | Lock the phone, refresh, lose Wi-Fi for a moment: the phone comes back as the same player with the same score. A new browser can take over its offline player by typing the same nickname. |
+| ✏️ | **Change your name or doodle** | **Change name or avatar** in the phone's lobby, without leaving the room. |
 | ⏱️ | **Fair timing** | Reaction times are measured on the phone itself, from the moment it shows the signal to the tap, so a slower Wi-Fi link costs no points. |
-| 🏁 | **Marathon** | Tick **All games in a row**: every game one after another with one shared score, and the podium only at the very end. |
+| 🏁 | **Marathon** | Several games in a row with one shared score and the podium only at the very end. Pick the games and their order, or **Random 3**. Latecomers can join from the next game. |
+| 🏅 | **Awards** | Titles after every game and marathon: Fastest fingers, Bullseye, Detective, Chameleon, Deepest dive… on the big screen and on the winner's phone. |
+| 🆕 | **New questions every evening** | Played questions are remembered between evenings; a deck starts over only when all of it has been played. |
+| ⏹️ | **End game** | Stop a game or a whole marathon from the top bar and go back to the lobby. |
 | 👥 | **Up to 16 players** | Lobby size 8, 10, 12, 14 or 16 in Settings; the screens switch to a compact layout for big groups. |
 | 🏆 | **Round results, podium, tonight** | Points after every round, a podium after every game and a running total for the whole evening. |
-| 🔊 | **Retro sound** | Short 8-bit beeps on the big screen; can be turned off. |
+| 🔊 | **Retro sound** | Short 8-bit beeps on the big screen, with a volume setting. |
+| 📺 | **Made for a TV** | Bigger text (115 % or 130 %) for a screen across the room, and animations can be turned off. |
+| ⬆️ | **Updates** | The host screen tells you about a new version and installs it with one click. |
 | 🌍 | **English and Polish** | Interface, rules and messages in both languages. Game names stay in English. |
 | 🖥️ | **Windows and macOS** | Same app, same look on both. Phones: Android (Chrome and others) and iPhone (Safari). |
 
@@ -205,10 +211,32 @@ with every diver at their depth, and after each category a few of the rarest ans
 
 ### Marathon
 
-Tick **All games in a row** under the game cards, then **Start game**. Every game the group is big
-enough for is played in lobby order, with a short "next game" screen in between. Points from all
-games add up to one score; the podium comes only after the last game. If players leave and a game
-no longer has enough of them, it is skipped.
+Tick **Marathon: games in a row** under the game cards. The cards then work as a playlist: tap a card
+to add or remove it, and the red number shows its place in the order. **All games** selects every
+game, **Random 3** picks three the group is big enough for. Then **Start game**.
+
+Games are played in that order, with a short "next game" screen in between. Points from all games add
+up to one score; the podium comes only after the last game. Games the group is too small for (dashed
+cards) are skipped, also when players leave halfway. A phone that joins during a marathon sees what is
+being played and its rules, and can tap **Join from the next game**: it plays the rest of the marathon
+and its marathon score starts from zero.
+
+### Awards
+
+Every game hands out a title or two when it ends; ties share them. In a marathon each game gives one,
+and they all show next to the final podium.
+
+| Game | Award |
+|---|---|
+| Reflex Rush | **Fastest fingers** (quickest tap), **Button masher** (most taps) |
+| Ballpark | **Bullseye** (closest guess most often) |
+| Who Said It? | **Detective** (most right guesses), **Mystery guest** (fooled the most players) |
+| PanicRoom | **Keyholder** (pressed the right button most often) |
+| Sketch Relay | **Star artist** (most drawings guessed) |
+| Odd One Out | **Sherlock** (found the odd one most often), **Chameleon** (got away most often) |
+| Junk Auction | **Bargain hunter** (best profit on one item) |
+| Zoom Out | **Eagle eye** (most photos guessed) |
+| Retrollion | **Deepest dive** (rarest single answer) |
 
 More games are planned (map, music and more).
 
@@ -270,9 +298,12 @@ RetroHubby opens the host screen in your default browser. Press **Full screen** 
 5. After the podium, players press **Play again** on their phones. When everyone has, the lobby
    returns by itself; the host can also press **Back to lobby**.
 
-Players who join during a game wait and play in the next one. To remove someone, hover their tile in
-the lobby and click **×**. Closing the host tab for more than 90 seconds closes RetroHubby; a reload
-in between keeps the party going.
+Players who join during a game see the game, the round and its rules, and play in the next one (in a
+marathon they can join from the next game). **End game** in the top bar stops a game halfway; its points
+do not count. To remove someone, hover their tile in the lobby and click **×**. A phone that lost its
+rejoin token (another browser, private mode) gets its player back by typing the same nickname while
+that player is offline. Closing the host tab for more than 90 seconds closes RetroHubby; a reload in
+between keeps the party going.
 
 ## Settings
 
@@ -283,9 +314,13 @@ Open **Settings** in the top-right corner of the host screen.
 | Language | English, Polski | English |
 | Rounds | 3, 5, 8 (Who Said It?: 2, 3, 4 prompts; Sketch Relay: 1, 1, 2 relays) | 5 |
 | Lobby size | 8, 10, 12, 14, 16 players | 8 |
-| Sound | On, Off | On |
+| Volume | Off, 25, 50, 75, 100 | 75 |
+| Text size | 100 %, 115 %, 130 % (big screen, for a TV across the room) | 100 % |
+| Animations | On, Off (Off also calms the phones; the system's "reduce motion" is respected) | On |
+| Updates | **Check for updates**; a new version also shows up in the top bar with **Update now** | |
 
-Settings are saved in `~/.retrohubby/settings.json` (Windows: `%USERPROFILE%\.retrohubby`).
+Settings are saved in `~/.retrohubby/settings.json` (Windows: `%USERPROFILE%\.retrohubby`), and the
+questions already played in `seen.json` next to it.
 
 Command line (also used by [SmileyyHub](https://github.com/SmileyyPK/SmileyyHub)):
 
@@ -299,7 +334,9 @@ Command line (also used by [SmileyyHub](https://github.com/SmileyyPK/SmileyyHub)
 
 ## Privacy and security
 
-- Everything stays on your local network. No accounts, no analytics, no internet connection.
+- Everything stays on your local network. No accounts, no analytics. The only internet request is the
+  update check of the packaged app: one anonymous request to `api.github.com` for the latest
+  RetroHubby release (off with `SMILEYY_NO_UPDATE_CHECK=1`; games work without internet).
 - Nicknames, avatars and Zoom Out photos live only in the app's memory and disappear when it closes. The phone keeps
   its nickname, doodle and a rejoin token in its own browser storage.
 - The host screen only opens on the computer itself (`127.0.0.1`) and needs a secret token, so a phone
@@ -316,8 +353,10 @@ Command line (also used by [SmileyyHub](https://github.com/SmileyyPK/SmileyyHub)
 | The QR code shows the wrong address | The computer has several networks (VPN, Ethernet + Wi-Fi). Other addresses are listed under **Phones can't connect?**; start with `--ip <address>`. |
 | "No Wi-Fi or network address found" | The computer is not on any network. Connect it and restart RetroHubby. |
 | A phone locked mid-game | Unlock it: the page reconnects by itself and the player keeps their score. |
-| "The room is full" | 8 players is the maximum. Remove someone who left in the lobby. |
-| No sound on the big screen | Click anywhere on the host screen once (browsers block sound until you interact), and check Settings → Sound. |
+| "The room is full" | Raise **Lobby size** in Settings (up to 16), or remove someone who left in the lobby. |
+| "That nickname is taken" after switching browsers | Only while that player is online. Once the old tab is closed, the same nickname takes the player back with its score. |
+| No sound on the big screen | Click anywhere on the host screen once (browsers block sound until you interact), and check Settings → Volume. |
+| The same questions as last time | Played questions are remembered in `~/.retrohubby/seen.json`; delete it to start every deck over. |
 
 ## Build from source
 
@@ -335,7 +374,7 @@ python -m pip install playwright pillow && python -m playwright install chromium
 python -m tests.browser
 
 # package for the current system (dist/upload/)
-python -m pip install "pyinstaller>=6.10" pillow
+python -m pip install "pyinstaller>=6.10" pillow certifi
 python packaging/build.py macOS-AppleSilicon   # or macOS-Intel / Windows
 ```
 
@@ -351,8 +390,11 @@ retrohubby/
   room.py          players, rejoin tokens, host commands, marathon, state pushed to every screen
   clock.py         real and manual timers (tests run games without waiting)
   settings.py      ~/.retrohubby/settings.json
+  updates.py       update check on GitHub Releases (same file in every Smileyy app)
+  selfupdate.py    one-click update: download, verify, swap, restart (same file in every Smileyy app)
+  i18n.py          Python-side texts from web/i18n.json
   games/
-    base.py        game interface, timers, places and points
+    base.py        game interface, timers, places and points, award counters
     reflex.py      Reflex Rush
     ballpark.py    Ballpark
     whosaid.py     Who Said It?
@@ -362,7 +404,8 @@ retrohubby/
     auction.py     Junk Auction
     zoom.py        Zoom Out
     retrollion.py  Retrollion: answer lookup, rarity and depth
-  content/         questions and prompts (EN/PL), kept out of web/ so answers never reach phones early
+  content/         questions and prompts (EN/PL), kept out of web/ so answers never reach phones early;
+                   decks remember what was played in ~/.retrohubby/seen.json
   web/
     host.html/js/css   big screen: lobby with QR and game picker, results, settings
     phone.html/js/css  controller: join, avatar, own result

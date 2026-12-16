@@ -30,6 +30,30 @@ class ContentTest(unittest.TestCase):
         self.assertEqual(sorted(deck.draw(4) + deck.draw(6)), list(range(10)))
         self.assertEqual(len(deck.draw(3)), 3)
 
+    def test_next_evening_skips_what_was_played(self):
+        import random
+        from retrohubby.content import Seen
+        path = Path(tempfile.mkdtemp()) / 'seen.json'
+        items = [{'q': i} for i in range(10)]
+        first = Deck(items, random.Random(1), Seen(path), 'quiz').draw(6)
+        second = Deck(items, random.Random(1), Seen(path), 'quiz').draw(4)   # app restarted
+        self.assertEqual(sorted(i['q'] for i in first + second), list(range(10)))
+        # Everything played: the next evening starts over with the whole deck.
+        third = Deck(items, random.Random(2), Seen(path), 'quiz').draw(10)
+        self.assertEqual(sorted(i['q'] for i in third), list(range(10)))
+        self.assertEqual(len(Seen(path).get('quiz')), 10)
+        # A damaged file is ignored.
+        path.write_text('{nope', 'utf-8')
+        self.assertEqual(Seen(path).get('quiz'), set())
+
+    def test_room_remembers_played_questions_in_the_settings_folder(self):
+        tmp = Path(tempfile.mkdtemp())
+        room, _ = make_room(tmp)
+        drawn = room.deck('ballpark').draw(5)
+        again, _ = make_room(tmp)
+        later = again.deck('ballpark').draw(len(load('ballpark')) - 5)
+        self.assertFalse({q['q']['en'] for q in drawn} & {q['q']['en'] for q in later})
+
     def test_lobby_lists_games(self):
         room, _ = make_room(Path(tempfile.mkdtemp()))
         games = host(room).last()['games']

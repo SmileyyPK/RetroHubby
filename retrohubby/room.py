@@ -11,9 +11,11 @@ import json
 import random
 import secrets
 import threading
+from pathlib import Path
 
 from . import __version__
 from .clock import Scheduler
+from .content import Seen
 from .games import GAMES
 
 CODE_LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'   # no vowels: no accidental words, no O/0 or I/1
@@ -80,6 +82,7 @@ class Room:
         self.game = None
         self.final = []
         self.decks = {}            # game content drawn without repeats for the whole evening
+        self.seen = Seen(Path(settings.path).parent / 'seen.json' if getattr(settings, 'path', None) else None)
         self.url = ''              # address phones open; set by the server
         self.addresses = []
         self.notice = ''           # e.g. 'no_network'
@@ -221,7 +224,7 @@ class Room:
     def deck(self, name: str):
         from .content import Deck, load
         if name not in self.decks:
-            self.decks[name] = Deck(load(name), self.rng)
+            self.decks[name] = Deck(load(name), self.rng, self.seen, name)
         return self.decks[name]
 
     def finish(self, standings: list):

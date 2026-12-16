@@ -136,6 +136,83 @@ def play_whosaid(room, host, phones, shot):
     finish(room, host, shot, 'whosaid')
 
 
+def play_panic(room, host, phones, shot):
+    start_game(room, host, 'PanicRoom')
+    seen, deadline = set(), time.time() + 120
+    while room.phase == 'game' and time.time() < deadline:
+        with room.lock:
+            g = room.game
+            step, rnd, answer, strikes = g.step, g.round, g.answer, g.strikes
+            wrong = next(i for i in range(len(g.panel['buttons'])) if i != answer)
+        key = '%d-%s' % (rnd, step)
+        if step == 'play':
+            buttons = phones[1].locator('.pgrid .pbtn')
+            if buttons.count():
+                if key not in seen:
+                    seen.add(key)
+                    time.sleep(.3)
+                    shot(host, 'host-panic-play')
+                    shot(phones[0], 'phone-panic-rules')
+                if rnd == 0 and strikes == 0:
+                    tap(phones[2].locator('.pgrid .pbtn').nth(wrong))       # one strike, then the right one
+                    time.sleep(.3)
+                tap(buttons.nth(answer))
+        elif step == 'reveal' and key not in seen:
+            seen.add(key)
+            time.sleep(.4)
+            shot(host, 'host-panic-reveal')
+            shot(phones[0], 'phone-panic-reveal')
+        time.sleep(.1)
+    finish(room, host, shot, 'panic')
+    assert room.game.solved == room.game.rounds, room.game.solved
+
+
+def draw(page, k):
+    box = page.locator('.sketchpad').bounding_box()
+    points = DOODLES[k % len(DOODLES)]
+    page.mouse.move(box['x'] + points[0][0] * box['width'] / 160, box['y'] + points[0][1] * box['height'] / 160)
+    page.mouse.down()
+    for x, y in points[1:]:
+        page.mouse.move(box['x'] + x * box['width'] / 160, box['y'] + y * box['height'] / 160, steps=6)
+    page.mouse.up()
+
+
+def play_sketch(room, host, phones, shot):
+    start_game(room, host, 'Sketch Relay')
+    seen, deadline = set(), time.time() + 150
+    while room.phase == 'game' and time.time() < deadline:
+        with room.lock:
+            g = room.game
+            step, key = g.step, '%d-%s-%d-%d' % (g.round, g.step, g.s, getattr(g, 'shown', -1))
+            right = {pid: g.chains[g.chain_of(pid)]['prompt'] for pid in g.order} if step == 'guess' else {}
+        if step == 'draw':
+            for i, page in enumerate(phones):
+                if page.locator('.sketchpad').count():
+                    draw(page, i)
+                    if i == 0 and key not in seen:
+                        seen.add(key)
+                        shot(page, 'phone-sketch-draw')
+                    tap(page.locator('.sketchphone .btn.primary'))
+        elif step == 'guess':
+            for i, page in enumerate(phones):
+                field = page.locator('#skInput')
+                if field.count():
+                    if i == 0 and key not in seen:
+                        seen.add(key)
+                        shot(host, 'host-sketch-guess')
+                        shot(page, 'phone-sketch-guess')
+                    pid = next(p.id for p in room.players.values() if p.name == NAMES[i])
+                    field.fill(right[pid]['en'] if i == 0 else 'a blob')
+                    tap(page.locator('.askform button'))
+        elif step == 'show' and key not in seen:
+            seen.add(key)
+            time.sleep(1.8)
+            shot(host, 'host-sketch-show-%d' % (len([k for k in seen if 'show' in k])))
+        time.sleep(.1)
+    finish(room, host, shot, 'sketch')
+    assert sum(room.game.score.values()) > 0
+
+
 def main(lang='en'):
     SHOTS.mkdir(parents=True, exist_ok=True)
     settings = Settings(Path(tempfile.mkdtemp()) / 's.json')
@@ -230,6 +307,10 @@ def main(lang='en'):
         play_ballpark(room, host, phones, shot)
         play_again(room, host, phones, lang)
         play_whosaid(room, host, phones, shot)
+        play_again(room, host, phones, lang)
+        play_panic(room, host, phones, shot)
+        play_again(room, host, phones, lang)
+        play_sketch(room, host, phones, shot)
         play_again(room, host, phones, lang)
         assert not errors, errors
         browser.close()

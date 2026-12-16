@@ -270,7 +270,19 @@
     "aw_diver_v": "{v} m",
     "volume": "Volume",
     "scale": "Text size",
-    "motion": "Animations"
+    "motion": "Animations",
+    "update.latest": "You have the latest version ({version})",
+    "update.checking": "Checking for updates…",
+    "update.err.none": "There are no releases on GitHub yet.",
+    "update.err.rate": "GitHub is limiting requests right now. Try again later.",
+    "update.err.http": "GitHub responded with error {code}.",
+    "update.err.offline": "No connection to GitHub. Check your internet.",
+    "update.err.no_version": "GitHub returned a release without a version number.",
+    "update.err.unknown": "Couldn't check for updates ({error}).",
+    "update_ready": "RetroHubby {version} is ready",
+    "update_now": "Update now",
+    "updates": "Updates",
+    "check_updates": "Check for updates"
   },
   "pl": {
     "tagline": "Gry imprezowe na dużym ekranie. Telefony są kontrolerami.",
@@ -543,6 +555,18 @@
     "aw_diver_v": "{v} m",
     "volume": "Głośność",
     "scale": "Wielkość napisów",
-    "motion": "Animacje"
+    "motion": "Animacje",
+    "update.latest": "Masz najnowszą wersję ({version})",
+    "update.checking": "Sprawdzam aktualizacje…",
+    "update.err.none": "Na GitHubie nie ma jeszcze żadnego wydania.",
+    "update.err.rate": "GitHub chwilowo ograniczył liczbę zapytań. Spróbuj później.",
+    "update.err.http": "GitHub odpowiedział błędem {code}.",
+    "update.err.offline": "Brak połączenia z GitHubem. Sprawdź internet.",
+    "update.err.no_version": "GitHub zwrócił wydanie bez numeru wersji.",
+    "update.err.unknown": "Nie udało się sprawdzić aktualizacji ({error}).",
+    "update_ready": "RetroHubby {version} jest gotowy",
+    "update_now": "Zaktualizuj teraz",
+    "updates": "Aktualizacje",
+    "check_updates": "Sprawdź aktualizacje"
   }
 }

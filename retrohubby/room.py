@@ -74,6 +74,7 @@ class Room:
         self.phase = 'lobby'       # lobby | game | results
         self.game = None
         self.final = []
+        self.decks = {}            # game content drawn without repeats for the whole evening
         self.url = ''              # address phones open; set by the server
         self.addresses = []
         self.notice = ''           # e.g. 'no_network'
@@ -170,6 +171,12 @@ class Room:
         self.game = GAMES[game_id](self, ids, self.settings['rounds'], self.rng)
         self.game.begin()
 
+    def deck(self, name: str):
+        from .content import Deck, load
+        if name not in self.decks:
+            self.decks[name] = Deck(load(name), self.rng)
+        return self.decks[name]
+
     def finish(self, standings: list):
         """Called by the game when its last round is over."""
         self.phase = 'results'
@@ -265,6 +272,8 @@ class Room:
                 'lang': self.settings['lang'], 'settings': dict(self.settings.data),
                 'phase': self.phase, 'min': MIN_PLAYERS, 'max': MAX_PLAYERS,
                 'game_id': self.game.id if self.game else None,
+                'games': [{'id': g.id, 'title': g.title, 'min': max(MIN_PLAYERS, g.min_players)}
+                          for g in GAMES.values()],
                 'players': [p.public() for p in self.players.values()],
                 'game': self.game.host_view() if self.game and self.phase == 'game' else None,
                 'final': self.final}

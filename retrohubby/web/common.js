@@ -73,5 +73,11 @@ const RH = (() => {
     };
   }
 
-  return {loadTexts, setLang, t, num, h, $, avatar, socket, get lang() { return lang; }};
+  // Text in the interface language from an {en, pl} pair (game content).
+  function pick(pair) { return pair ? (pair[lang] || pair.en || '') : ''; }
+
+  // Each web/games/<id>.js registers {host: {...}, phone: {...}} here.
+  const games = {};
+
+  return {loadTexts, setLang, t, num, h, $, avatar, socket, pick, games, get lang() { return lang; }};
 })();

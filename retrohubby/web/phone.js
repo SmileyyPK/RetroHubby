@@ -3,7 +3,6 @@
 'use strict';
 (() => {
   const {t, h, $, num} = RH;
-  const TITLES = {reaction: 'Reaction', decoy: 'Decoys', seven: 'Seven', mash: 'Mash'};
   const COLORS = ['#f5f5f6', '#ff2a3d', '#ffb020', '#22c55e', '#38bdf8', '#a78bfa'];
   const store = {
     get: k => { try { return localStorage.getItem('rh:' + k); } catch (e) { return null; } },
@@ -13,8 +12,6 @@
   let room = (query.get('room') || store.get('room') || '').toUpperCase();
   let S = null, me = null, sock = null, pending = null, error = '', bye = '';
   let canvas = null, drawn = false;
-  // per-round local state
-  let roundKey = '', goSignal = -1, goAt = 0, result = null, taps = 0, mashTimer = null, mashEnd = 0;
 
   const tokenKey = () => 'token:' + room;
 
@@ -98,45 +95,28 @@
     return h('section.lobby', null, meCard(), h('div.grow', null, h('p.muted.center.pulse', null, t('in_progress'))));
   }
 
-  function fmt(kind, v) {
-    if (v == null) return '';
-    if (kind === 'mash') return t('taps', {v});
-    if (kind === 'seven') return t('seconds', {v: num(v / 1000, 2)});
-    return t('ms', {v});
-  }
+  // What a game module may use on the phone.
+  const ctx = {
+    get S() { return S; },
+    send: msg => sock.send(msg),
+    render: force => render(force),
+    buzz,
+    round: g => h('span.muted', null, t('round', {n: g.round, m: g.rounds})),
+    // The usual end-of-round card: place, what you did, points and total.
+    revealCard(place, value, points, total, extra) {
+      return h('section.zone.reveal', null,
+        h('h1.pixel.pop', null, place ? '#' + place : '–'),
+        value ? h('p.big', null, value) : null,
+        extra || null,
+        h('p.pixel.pts', null, t('your_points', {n: points || 0})),
+        h('p.muted', null, t('your_total', {n: total || 0})));
+    },
+  };
+  const module = () => S && RH.games[S.game_id];
 
   function gameView() {
-    const g = S.game, kind = g.kind;
-    if (g.step === 'intro') {
-      return h('section.zone.intro', null, h('span.muted', null, t('round', {n: g.round, m: g.rounds})),
-        h('h1.pixel.pop', null, TITLES[kind]), h('p', null, t('challenge_' + kind)));
-    }
-    if (g.step === 'reveal') {
-      const value = g.fault ? t(g.fault === 'early' ? 'early' : 'decoyed') : fmt(kind, g.value);
-      return h('section.zone.reveal', null,
-        h('h1.pixel.pop', null, g.place ? '#' + g.place : '–'),
-        h('p.big', null, value),
-        h('p.pixel.pts', null, t('your_points', {n: g.points})),
-        h('p.muted', null, t('your_total', {n: g.total})));
-    }
-    const fault = g.fault || (result && result.fault);
-    if (fault) return h('section.zone.fault', null, h('h1.pixel', null, t(fault === 'early' ? 'early' : 'decoyed')));
-    if (result || g.done) {
-      const v = result ? result.value : null;
-      return h('section.zone.locked', null, h('h1.pixel', null, t('locked')), h('p.big.mono', null, fmt(kind, v)));
-    }
-    let cls = 'wait', label = t('wait'), sub = '';
-    if (g.step === 'fake') { cls = 'fake'; label = t('fake'); }
-    if (g.step === 'count') { cls = 'count'; label = ''; sub = t('get_ready'); }
-    if (g.step === 'go') {
-      cls = 'go';
-      if (kind === 'seven') { label = t('tap'); sub = t('tap_now'); }
-      else if (kind === 'mash') { label = String(taps); sub = t('tap') + '!'; }
-      else label = t('go');
-    }
-    return h('section.zone.' + cls, {onpointerdown: tap},
-      h('h1.pixel', {id: 'zoneLabel'}, label, cls === 'count' ? h('span', {'data-count': '1'}) : null),
-      sub ? h('p', null, sub) : null);
+    const m = module();
+    return m ? m.phone.view(S.game, ctx) : waitingView();
   }
 
   function resultsView() {
@@ -156,62 +136,7 @@
       h('button.btn.primary.big', {onclick: () => { bye = ''; sock.restart(); render(); }}, t('rejoin'))));
   }
 
-  // --- taps -----------------------------------------------------------------
-  function tap(e) {
-    e.preventDefault();
-    const g = S && S.game;
-    if (!g || result || g.done) return;
-    const now = performance.now();
-    if (g.step === 'wait' || g.step === 'fake') {
-      if (g.kind === 'seven' || g.kind === 'mash') return;
-      result = {fault: g.step === 'wait' ? 'early' : 'fake'};
-      sock.send({t: 'input', fault: result.fault});
-      buzz(200);
-    } else if (g.step === 'go') {
-      if (g.kind === 'mash') {
-        if (now > mashEnd) return;
-        taps++;
-        const label = document.getElementById('zoneLabel');
-        if (label) label.textContent = String(taps);
-        return;
-      }
-      result = {value: Math.round(now - goAt)};
-      sock.send({t: 'input', signal: g.signal, value: result.value});
-      buzz(30);
-    } else return;
-    render();
-  }
   function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
-
-  function startMash(g) {
-    taps = 0;
-    mashEnd = goAt + g.mash_time * 1000;
-    clearInterval(mashTimer);
-    mashTimer = setInterval(() => {
-      if (performance.now() >= mashEnd) {
-        clearInterval(mashTimer);
-        result = {value: taps};
-        sock.send({t: 'input', signal: g.signal, value: taps, final: true});
-        buzz(80);
-        render();
-      } else sock.send({t: 'input', signal: g.signal, value: taps});
-    }, 250);
-  }
-
-  function onGame(g) {
-    const key = g.round + ':' + g.kind;
-    if (key !== roundKey) {           // a new round: forget the last one
-      roundKey = key; result = null; goSignal = -1; taps = 0; clearInterval(mashTimer);
-    }
-    if (g.step === 'go' && g.signal !== goSignal) {
-      goSignal = g.signal;
-      goAt = performance.now();
-      requestAnimationFrame(() => { goAt = performance.now(); if (g.kind === 'mash') mashEnd = goAt + g.mash_time * 1000; });
-      buzz(60);
-      if (g.kind === 'mash' && !g.done) startMash(g);
-    }
-    if (g.step === 'reveal') clearInterval(mashTimer);
-  }
 
   // --- wiring ---------------------------------------------------------------
   let countEnd = 0;
@@ -222,11 +147,16 @@
   // Rebuild only when something this phone shows has changed: a tap must never land
   // on an element that is being replaced because another player's progress arrived.
   let shown = '';
-  function render() {
+  function render(force) {
     const g = S && S.game ? Object.assign({}, S.game, {ends_in: 0}) : null;
-    const sig = JSON.stringify([bye, !!me, error, pending && 1, S && [S.lang, S.phase, S.playing, S.me, S.final], g, result]);
-    if (sig === shown && document.getElementById('app').firstChild) return;
+    const m = module();
+    const local = m && m.phone.local ? m.phone.local() : null;
+    const sig = JSON.stringify([bye, !!me, error, pending && 1, S && [S.lang, S.phase, S.playing, S.me, S.final, S.game_id], g, local]);
+    if (!force && sig === shown && document.getElementById('app').firstChild) return;
     shown = sig;
+    // Keep what the player is typing when the view is rebuilt.
+    const active = document.activeElement, keep = active && active.id && active.tagName === 'INPUT'
+      ? {id: active.id, value: active.value, start: active.selectionStart, end: active.selectionEnd} : null;
     RH.setLang(S ? S.lang : RH.lang);
     let view;
     if (bye) view = byeView();
@@ -236,6 +166,12 @@
     else view = lobbyView();
     document.body.dataset.view = view.className;
     $('#app').replaceChildren(view);
+    const again = keep && document.getElementById(keep.id);
+    if (again) {
+      again.value = keep.value;
+      again.focus();
+      try { again.setSelectionRange(keep.start, keep.end); } catch (e) { /* number inputs */ }
+    }
   }
 
   function leave() {
@@ -253,7 +189,11 @@
       pending = null; error = '';
     } else if (msg.t === 'state') {
       S = msg;
-      if (S.game) { countEnd = performance.now() + S.game.ends_in * 1000; onGame(S.game); }
+      if (S.game) {
+        countEnd = performance.now() + S.game.ends_in * 1000;
+        const m = module();
+        if (m && m.phone.onState && S.playing) m.phone.onState(S.game, ctx);
+      }
     } else if (msg.t === 'error') {
       if (store.get(tokenKey()) && !pending) store.set(tokenKey(), null);   // stale token: ask again
       else error = msg.code;

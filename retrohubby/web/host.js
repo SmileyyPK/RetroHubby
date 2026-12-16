@@ -1,13 +1,12 @@
 // Host screen: lobby with QR, the game on the big screen, results.
 'use strict';
 (() => {
-  const {t, h, $, num} = RH;
+  const {t, h, $} = RH;
   const params = new URLSearchParams(location.hash.slice(1));
   const token = params.get('token') || '';
-  const TITLES = {reaction: 'Reaction', decoy: 'Decoys', seven: 'Seven', mash: 'Mash'};
-  const GAMES = [{id: 'reflex', title: 'Reflex Rush', desc: 'reflex_desc'}];
   let S = null, avatars = {}, sock = null, lastQR = '', qrCanvas = null;
-  let deadline = 0, sevenStart = 0, lastSignal = -1, lastStep = '', audio = null, quitting = false;
+  let deadline = 0, lastStep = '', audio = null, quitting = false;
+  let selected = localStorage.getItem('rh:game') || 'reflex';
 
   // --- sound ----------------------------------------------------------------
   function beep(freq, dur, type, delay) {
@@ -25,15 +24,7 @@
   // --- helpers --------------------------------------------------------------
   const player = id => (S.players.find(p => p.id === id) || {id, name: '?', color: '#63636c'});
   const av = (p, size) => RH.avatar(p, avatars[p.id], size);
-  function fmt(kind, v) {
-    if (v == null) return '';
-    if (kind === 'mash') return t('taps', {v});
-    if (kind === 'seven') {
-      const d = (v - 7000) / 1000;
-      return t('seconds', {v: num(v / 1000, 2)}) + '  (' + (d >= 0 ? '+' : '−') + num(Math.abs(d), 2) + ')';
-    }
-    return t('ms', {v});
-  }
+  const fanfare = () => { beep(523, .1); beep(784, .16, 'square', .1); };
   function countdown(cls) { return h('span.mono' + (cls ? '.' + cls : ''), {'data-count': '1'}); }
   // A text with a live countdown in place of {s}.
   function withCount(key) {
@@ -60,12 +51,14 @@
   function lobby() {
     const joinUrl = S.url ? S.url + '?room=' + S.room : '';
     const ready = S.players.filter(p => p.ready && p.connected).length;
+    if (!S.games.some(g => g.id === selected)) selected = S.games[0].id;
+    const chosen = S.games.find(g => g.id === selected);
     const slots = [];
     for (let i = 0; i < S.max; i++) {
       const p = S.players[i];
       if (!p) { slots.push(h('div.slot.empty', null, h('div.avatar'), h('span.dim', null, '—'))); continue; }
       slots.push(h('div.slot' + (p.ready ? '.ready' : '') + (p.connected ? '' : '.off'), null,
-        av(p, 72),
+        av(p, 52),
         h('div.who', null, h('b', null, p.name),
           h('span.state', null, p.connected ? t(p.ready ? 'ready' : 'not_ready') : t('offline'))),
         h('button.kick', {title: t('kick'), 'aria-label': t('kick'), onclick: () => sock.send({t: 'kick', id: p.id})}, '×')));
@@ -90,10 +83,13 @@
           h('div.slots', null, slots)),
         h('div.panel.pick', null,
           h('span.muted', null, t('choose_game')),
-          GAMES.map(g => h('div.gamecard.on', null, h('b.pixel', null, g.title), h('p', null, t(g.desc)))),
-          h('p.dim.small', null, t('more_games')),
-          h('button.btn.primary.start', {disabled: ready < S.min, onclick: () => { beep(660, .12); sock.send({t: 'start', game: 'reflex'}); }}, t('start')),
-          ready < S.min ? h('p.dim.small.center', null, t('need_players', {n: S.min})) : null)));
+          h('div.cards', null, S.games.map(g => h('button.gamecard' + (g.id === selected ? '.on' : ''), {
+            'aria-pressed': String(g.id === selected),
+            onclick: () => { selected = g.id; localStorage.setItem('rh:game', g.id); render(); }},
+          h('b.pixel', null, g.title), h('span.dim.small.mono', null, t('players_min', {n: g.min}))))),
+          h('p.desc', null, t('desc_' + selected)),
+          h('button.btn.primary.start', {disabled: ready < chosen.min, onclick: () => { beep(660, .12); sock.send({t: 'start', game: selected}); }}, t('start')),
+          ready < chosen.min ? h('p.dim.small.center', null, t('need_players', {n: chosen.min})) : null)));
   }
 
   // Players of this game with their running score; a tick once they have answered.
@@ -106,51 +102,34 @@
   }
   const inGame = g => g.players.filter(id => player(id).connected).length;
 
-  function game() {
-    const g = S.game, kind = g.kind;
-    let center;
-    if (g.step === 'intro') {
-      center = h('div.intro', null,
-        h('span.muted.pixel.small', null, t('get_ready')),
-        h('h1.pixel.huge.pop', null, TITLES[kind]),
-        h('p.rule', null, t('challenge_' + kind)),
-        h('div.bar.wide', null, h('i', {'data-bar': '4'})));
-    } else if (g.step === 'reveal') {
-      center = h('div.reveal', null,
-        h('h2.pixel', null, t('round_results')),
-        h('table.rank', null, g.ranking.map(r => {
-          const p = player(r.id);
+  // What a game module may use to draw the big screen.
+  const ctx = {
+    player: id => player(id), av: (p, size) => av(p, size), countdown, withCount, beep, fanfare,
+    answered: g => h('p.dim', null, t('answered', {n: g.answered.length, m: inGame(g)})),
+    // Round results: place, avatar, name, the game's value, points (+ bonus) and total.
+    rankTable(title, rows, value, extra) {
+      return h('div.reveal', null,
+        h('h2.pixel', null, title),
+        extra || null,
+        h('table.rank', null, rows.map(r => {
+          const p = player(r.id), pts = (r.points || 0) + (r.bonus || 0);
           return h('tr' + (r.place === 1 ? '.first' : ''), null,
             h('td.pixel.place', null, r.place ? '#' + r.place : '–'),
             h('td', null, av(p, 52)),
             h('td.name', null, p.name),
-            h('td.mono.value', null, r.fault ? h('span.err', null, t('fault_' + r.fault)) : fmt(kind, r.value)),
-            h('td.pixel.pts', null, r.points ? '+' + r.points : ''),
+            h('td.mono.value', null, value(r)),
+            h('td.pixel.pts', null, pts ? '+' + pts : ''),
             h('td.pixel.total', null, String(r.total)));
         })),
         h('p.dim', null, withCount('next_in')));
-    } else if (kind === 'mash' && (g.step === 'count' || g.step === 'go')) {
-      const max = Math.max(30, ...Object.values(g.progress));
-      const progress = id => (g.answered.includes(id) && g.taps[id] != null ? g.taps[id] : g.progress[id]) || 0;
-      center = h('div.mash', null,
-        g.step === 'count' ? h('h1.pixel.huge.pop', null, countdown()) : h('h1.pixel.huge.red', null, t('tap') + '!'),
-        h('div.bars', null, g.players.map(player).map(p => {
-          const v = progress(p.id);
-          return h('div.mbar', null, av(p, 40), h('div.bar', null, h('i', {style: {width: Math.min(100, v / max * 100) + '%', background: p.color}})),
-            h('b.pixel', null, String(v)));
-        })),
-        g.step === 'go' ? h('div.bar.wide', null, h('i', {'data-bar': String(g.mash_time)})) : null);
-    } else if (kind === 'seven' && g.step === 'go') {
-      center = h('div.seven', null,
-        h('div.clock.pixel', {id: 'seven'}, '0.00'),
-        h('p.muted', null, t('answered', {n: g.answered.length, m: inGame(g)})));
-    } else {
-      const big = g.step === 'go' ? h('h1.pixel.huge.go.pop', null, t('go'))
-        : g.step === 'fake' ? h('h1.pixel.huge.fake.pop', null, t('fake'))
-          : h('h1.pixel.huge.dim.pulse', null, t('wait'));
-      center = h('div.signal', null, big, h('p.muted', null, t('watch_phones')),
-        h('p.dim', null, t('answered', {n: g.answered.length, m: inGame(g)})));
-    }
+    },
+  };
+  const module = () => RH.games[S.game_id];
+  const titleOf = id => (S.games.find(g => g.id === id) || {title: ''}).title;
+
+  function game() {
+    const g = S.game, m = module();
+    const center = m ? m.host.view(g, ctx) : h('div');
     return h('section.game', null, center, strip(g));
   }
 
@@ -178,8 +157,8 @@
     RH.setLang(S.lang);
     const g = S.game;
     $('#topMid').replaceChildren(...(S.phase === 'game' && g
-      ? [h('span.pixel', null, 'Reflex Rush  ·  ' + t('round', {n: g.round, m: g.rounds}))]
-      : S.phase === 'results' ? [h('span.pixel', null, 'Reflex Rush')] : []));
+      ? [h('span.pixel', null, titleOf(S.game_id) + '  ·  ' + t('round', {n: g.round, m: g.rounds}))]
+      : S.phase === 'results' && S.game_id ? [h('span.pixel', null, titleOf(S.game_id))] : []));
     const view = S.phase === 'game' && g ? game() : S.phase === 'results' ? results() : lobby();
     $('#stage').replaceChildren(view);
     tick();
@@ -190,24 +169,17 @@
     S = st;
     if (g) {
       deadline = performance.now() + g.ends_in * 1000;
-      if (g.signal !== lastSignal || g.step !== lastStep) {
-        if (g.step === 'go') {
-          beep(kindGoTone(g.kind), .18);
-          if (g.kind === 'seven') sevenStart = performance.now();
-        } else if (g.step === 'fake') beep(220, .15, 'sawtooth');
-        else if (g.step === 'intro') beep(440, .08);
-        else if (g.step === 'reveal') { beep(523, .1); beep(784, .16, 'square', .1); }
-      }
-      lastSignal = g.signal; lastStep = g.step;
+      const m = module();
+      if (m && m.host.onState) m.host.onState(g, ctx);
+      lastStep = 'game';
     } else if (st.phase === 'results' && lastStep !== 'final') {
       [523, 659, 784, 1046].forEach((f, i) => beep(f, .18, 'square', i * .14));
       lastStep = 'final';
-    } else if (!g) { lastStep = ''; lastSignal = -1; }
+    } else if (!g) lastStep = '';
     render();
     settingsUI();
     $('#version').textContent = 'RetroHubby ' + st.version;
   }
-  function kindGoTone(kind) { return kind === 'mash' ? 988 : 880; }
 
   function tick() {
     const left = Math.max(0, (deadline - performance.now()) / 1000);
@@ -215,12 +187,8 @@
     document.querySelectorAll('[data-bar]').forEach(el => {
       el.style.width = Math.min(100, left / Number(el.dataset.bar) * 100) + '%';
     });
-    const seven = document.getElementById('seven');
-    if (seven) {
-      const s = (performance.now() - sevenStart) / 1000;
-      seven.textContent = s < 3 ? num(s, 2) : '?' + (RH.lang === 'pl' ? ',' : '.') + '??';
-      seven.classList.toggle('hidden', s >= 3);
-    }
+    const m = S && S.phase === 'game' && module();
+    if (m && m.host.tick) m.host.tick(ctx);
   }
   setInterval(tick, 50);
 

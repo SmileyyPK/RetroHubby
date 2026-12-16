@@ -40,6 +40,7 @@ def plan(rounds: int, rng) -> list:
 
 class ReflexRush(Game):
     id = 'reflex'
+    title = 'Reflex Rush'
 
     def begin(self):
         self.order = plan(self.rounds, self.rng)

@@ -25,6 +25,13 @@ def self_test():
         assert (WEB / name).stat().st_size > 0, name
     texts = json.loads((WEB / 'i18n.json').read_text('utf-8'))
     assert set(texts['en']) == set(texts['pl'])
+    from .games import GAMES
+    from .content import load
+    for game in GAMES.values():
+        assert (WEB / 'games' / (game.id + '.js')).stat().st_size > 0, game.id
+        assert 'desc_' + game.id in texts['en'], game.id
+        if game.content:
+            assert load(game.content), game.content
     say(APP_NAME, __version__, 'OK')
 
 

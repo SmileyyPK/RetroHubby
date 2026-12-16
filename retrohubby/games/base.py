@@ -26,12 +26,19 @@ def place_points(order: list, key) -> dict:
 
 class Game:
     id = ''
+    title = ''          # shown as is in every language
     min_players = 2
+    content = None      # name of a file in retrohubby/content, drawn through room.deck()
+
+    @classmethod
+    def rounds_for(cls, setting: int) -> int:
+        """Rounds for the 3 / 5 / 8 setting; long games scale it down."""
+        return setting
 
     def __init__(self, room, players: list, rounds: int, rng: random.Random | None = None):
         self.room = room
         self.players = list(players)
-        self.rounds = rounds
+        self.rounds = self.rounds_for(rounds)
         self.rng = rng or random.Random()
         self.score = {pid: 0 for pid in self.players}
         self.gen = 0

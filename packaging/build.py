@@ -19,7 +19,8 @@ upload.mkdir(exist_ok=True,parents=True)
 os.environ.setdefault('PYINSTALLER_CONFIG_DIR',str(root/'build/cache'/suffix))
 args = ['--noconfirm','--windowed','--name','RetroHubby','--paths',str(root),
         '--distpath',str(out),'--workpath',str(root/'build'/suffix),
-        '--add-data',str(root/'retrohubby/web')+os.pathsep+'retrohubby/web']
+        '--add-data',str(root/'retrohubby/web')+os.pathsep+'retrohubby/web',
+        '--add-data',str(root/'retrohubby/content/*.json')+os.pathsep+'retrohubby/content']
 if mac:
     args += ['--icon','packaging/icon.icns','--osx-bundle-identifier','pl.smileyy.retrohubby','--target-arch',arch]
 else:

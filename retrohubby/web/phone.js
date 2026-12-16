@@ -91,8 +91,26 @@
       h('button.btn.ghost.small.leave', {onclick: leave}, t('leave')));
   }
 
+  // A marathon latecomer may ask to join from the next game.
+  function joinNext() {
+    const m = S.marathon;
+    if (!m || m.in) return null;
+    return S.me.ready
+      ? [h('p.ok.center', null, t('joined_next')),
+        h('button.btn.ghost.small', {onclick: () => sock.send({t: 'ready', value: false})}, t('cancel_join'))]
+      : [h('p.muted.center', null, t('marathon_late')),
+        h('button.btn.primary.big', {onclick: () => sock.send({t: 'ready', value: true})}, t('join_next'))];
+  }
+
+  // Not in this game (joined late): what is on the big screen, and the rules to learn meanwhile.
   function waitingView() {
-    return h('section.lobby', null, meCard(), h('div.grow', null, h('p.muted.center.pulse', null, t('in_progress'))));
+    const w = S.watch || {};
+    return h('section.lobby.watch', null, meCard(), h('div.grow', null,
+      h('span.muted', null, t('now_playing')),
+      w.title ? h('h1.pixel.red.center', null, w.title) : null,
+      w.round ? h('span.muted.mono', null, t('round', {n: w.round, m: w.rounds})) : null,
+      S.game_id ? h('p.center.howto', null, t('desc_' + S.game_id)) : null,
+      joinNext() || h('p.muted.center.pulse', null, t('in_progress'))));
   }
 
   // What a game module may use on the phone.
@@ -136,7 +154,8 @@
     return h('section.lobby', null, meCard(), h('div.grow', null,
       h('span.muted', null, t('marathon_game', {n: m.index, m: m.count})),
       h('h1.pixel.red.center', null, m.title || ''),
-      h('p.muted.center', null, t('phone_next'))));
+      m.next ? h('p.center.howto', null, t('desc_' + m.next)) : null,
+      joinNext() || h('p.muted.center', null, t('phone_next'))));
   }
 
   function byeView() {
@@ -159,7 +178,7 @@
     const g = S && S.game ? Object.assign({}, S.game, {ends_in: 0}) : null;
     const m = module();
     const local = m && m.phone.local ? m.phone.local() : null;
-    const sig = JSON.stringify([bye, !!me, error, pending && 1, S && [S.lang, S.phase, S.playing, S.me, S.final, S.game_id, S.marathon && S.marathon.next], g, local]);
+    const sig = JSON.stringify([bye, !!me, error, pending && 1, S && [S.lang, S.phase, S.playing, S.me, S.final, S.game_id, S.marathon && [S.marathon.next, S.marathon.in], S.watch], g, local]);
     if (!force && sig === shown && document.getElementById('app').firstChild) return;
     shown = sig;
     // Keep what the player is typing when the view is rebuilt.

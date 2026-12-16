@@ -233,7 +233,12 @@
     "end_confirm": "End this game and go back to the lobby? Points from it won't count.",
     "marathon_all": "All games",
     "marathon_random": "Random 3",
-    "marathon_none": "Choose at least one game you have enough players for"
+    "marathon_none": "Choose at least one game you have enough players for",
+    "now_playing": "Now playing",
+    "join_next": "Join from the next game",
+    "joined_next": "You're in from the next game. Your marathon score starts at zero.",
+    "cancel_join": "Just watch",
+    "marathon_late": "A marathon is on. Jump in from the next game."
   },
   "pl": {
     "tagline": "Gry imprezowe na dużym ekranie. Telefony są kontrolerami.",
@@ -469,6 +474,11 @@
     "end_confirm": "Zakończyć tę grę i wrócić do lobby? Punkty z niej nie zostaną policzone.",
     "marathon_all": "Wszystkie gry",
     "marathon_random": "Losowe 3",
-    "marathon_none": "Wybierz co najmniej jedną grę, na którą jest dość graczy"
+    "marathon_none": "Wybierz co najmniej jedną grę, na którą jest dość graczy",
+    "now_playing": "Teraz gramy",
+    "join_next": "Dołącz od następnej gry",
+    "joined_next": "Grasz od następnej gry. Twój wynik w maratonie zaczyna się od zera.",
+    "cancel_join": "Tylko oglądam",
+    "marathon_late": "Trwa maraton. Wskocz od następnej gry."
   }
 }

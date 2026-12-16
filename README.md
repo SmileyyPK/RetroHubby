@@ -81,6 +81,8 @@ in English by default; Polish is one click away in Settings, and every phone fol
 | **Reflex Rush** | skill | 2–8 | Lightning challenges, one per round, shuffled so you never get the same one twice in a row. |
 | **Ballpark** | trivia | 2–8 | A number question nobody knows exactly ("How tall is Mount Everest?"). Everyone types a guess, then bets on the guess they think is closest. |
 | **Who Said It?** | social | 3–8 | Everyone answers a question about themselves. The answers appear one by one and the others vote on who wrote each. |
+| **PanicRoom** | co-op | 2–8 | Escape a locked room together. The big screen shows the lock panel; the rules that say which button opens it are split across the phones. |
+| **Sketch Relay** | drawing | 3–8 | Draw a secret word, guess the drawing you are passed, draw that guess… then watch every chain replayed on the big screen. |
 
 ### Reflex Rush
 
@@ -116,11 +118,43 @@ the computer until the reveal; phones never receive them early.
 Every prompt plays one answer per player, so the game uses 2, 3 or 4 prompts for the 3, 5 or 8 rounds
 setting. 30 prompts in English and Polish.
 
-More games are planned (co-op, drawing, bluffing and more).
+### PanicRoom
+
+The lock panel has a warning light, a 3-digit code and 4–6 buttons, each with a colour and a number
+(A, B, C… from the left). Each phone shows some of the numbered rules, for example *"If the code is
+even, press the button with the highest number."* Read your rules out loud: the lowest-numbered rule
+whose condition is true (and whose button exists) says which button opens the door. Anyone can press.
+
+| | |
+|---|---|
+| Time per room | 75 s |
+| Wrong button | a strike, −15 s, and that phone waits 2 s; 3 strikes lock the room |
+| Door opened | 400 + 5 per second left, the same for everyone |
+| Rooms | one per round; panels and rules are random every time |
+
+### Sketch Relay
+
+Every player starts a chain with a secret word. The phones pass the chains along: draw what you are
+given (60 s), then guess the drawing you get (25 s), draw that guess, and so on. All chains move at
+the same time and never come back to their starter. Then the big screen replays every chain.
+
+| | Points |
+|---|---|
+| A guess that matches the chain's word (case, accents and "a/the" do not matter) | +300 to the guesser and to the player who drew it |
+| A chain that ends on the right word | +200 to everyone in it |
+
+3–4 players make chains of 2–4 steps, 6 or more players chains of 6. One relay for the 3 or 5 rounds
+setting, two for 8. 40 words in English and Polish.
+
+More games are planned (bluffing, music and more).
 
 <p align="center">
   <img src="assets/screenshots/host-ballpark.jpg" width="49%" alt="Ballpark: bet on the closest guess">
   <img src="assets/screenshots/host-whosaid.jpg" width="49%" alt="Who Said It?: the author is revealed">
+</p>
+<p align="center">
+  <img src="assets/screenshots/host-panic.jpg" width="49%" alt="PanicRoom: the lock panel">
+  <img src="assets/screenshots/host-sketch.jpg" width="49%" alt="Sketch Relay: a chain is replayed">
 </p>
 <p align="center">
   <img src="assets/screenshots/host-round.jpg" width="49%" alt="Round results on the big screen">
@@ -171,7 +205,7 @@ Open **Settings** in the top-right corner of the host screen.
 | Setting | Options | Default |
 |---|---|---|
 | Language | English, Polski | English |
-| Rounds | 3, 5, 8 (Who Said It?: 2, 3, 4 prompts) | 5 |
+| Rounds | 3, 5, 8 (Who Said It?: 2, 3, 4 prompts; Sketch Relay: 1, 1, 2 relays) | 5 |
 | Sound | On, Off | On |
 
 Settings are saved in `~/.retrohubby/settings.json` (Windows: `%USERPROFILE%\.retrohubby`).
@@ -245,6 +279,8 @@ retrohubby/
     reflex.py      Reflex Rush
     ballpark.py    Ballpark
     whosaid.py     Who Said It?
+    panic.py       PanicRoom: panel, rules and their EN/PL text
+    sketch.py      Sketch Relay
   content/         questions and prompts (EN/PL), kept out of web/ so answers never reach phones early
   web/
     host.html/js/css   big screen: lobby with QR and game picker, results, settings

@@ -173,6 +173,9 @@ section { height: 100%; }
 .sheet h2 { margin: 0 0 1em; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 1em; padding: .7em 0; border-bottom: 1px solid var(--line); }
 .sheet-actions { display: flex; justify-content: space-between; margin-top: 1.4em; }
+.upd { background: var(--red-soft); border-color: var(--red); }
+.upd:hover { border-color: var(--red-hover); }
+.updstatus { margin: .4em 0 0; min-height: 1.2em; }
 .version { margin: 1em 0 0; font-size: .75em; text-align: right; }
 
 /* Ballpark and Who Said It? */

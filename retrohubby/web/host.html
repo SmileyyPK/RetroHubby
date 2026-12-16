@@ -13,6 +13,7 @@
   <div class="brand"><img src="icon.svg" alt=""><span class="pixel">Retro<b>Hubby</b></span></div>
   <div class="top-mid" id="topMid"></div>
   <div class="top-actions">
+    <button class="btn small upd" id="updBtn" hidden></button>
     <button class="btn ghost small" id="endBtn" data-t="end_game" hidden></button>
     <button class="btn ghost small" id="fsBtn" data-t="fullscreen"></button>
     <button class="btn ghost small" id="setBtn" data-t="settings"></button>
@@ -28,6 +29,8 @@
     <div class="row"><span data-t="volume"></span><div class="seg" id="setVolume"></div></div>
     <div class="row"><span data-t="scale"></span><div class="seg" id="setScale"></div></div>
     <div class="row"><span data-t="motion"></span><div class="seg" id="setMotion"></div></div>
+    <div class="row"><span data-t="updates"></span><button class="btn ghost small" id="checkBtn" data-t="check_updates"></button></div>
+    <p class="dim small updstatus" id="updStatus"></p>
     <div class="sheet-actions">
       <button class="btn ghost" id="quitBtn" data-t="quit"></button>
       <button class="btn primary" id="closeSet" data-t="close"></button>

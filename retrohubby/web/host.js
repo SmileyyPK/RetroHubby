@@ -253,6 +253,11 @@
     render();
     settingsUI();
     $('#version').textContent = 'RetroHubby ' + st.version;
+    // A newer version: a pill in the top bar; progress and check results under Settings too.
+    const u = st.update || {};
+    $('#updBtn').hidden = !u.version;
+    $('#updBtn').textContent = u.version ? (u.status || t('update_ready', {version: u.version}) + ' · ' + t('update_now')) : '';
+    $('#updStatus').textContent = u.status || '';
   }
 
   function tick() {
@@ -284,6 +289,8 @@
     document.body.classList.toggle('still', !S.settings.motion);
   }
   $('#setBtn').onclick = () => { $('#settings').hidden = false; };
+  $('#checkBtn').onclick = () => sock.send({t: 'check_updates'});
+  $('#updBtn').onclick = () => sock.send({t: 'update'});
   $('#closeSet').onclick = () => { $('#settings').hidden = true; };
   $('#settings').onclick = e => { if (e.target.id === 'settings') $('#settings').hidden = true; };
   document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#settings').hidden = true; });

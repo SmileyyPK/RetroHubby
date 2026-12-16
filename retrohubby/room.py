@@ -11,9 +11,10 @@ import json
 import random
 import secrets
 import threading
+import webbrowser
 from pathlib import Path
 
-from . import __version__
+from . import APP_NAME, REPO, __version__, i18n, selfupdate, updates
 from .clock import Scheduler
 from .content import Seen
 from .games import GAMES
@@ -90,6 +91,12 @@ class Room:
         self.closed = threading.Event()
         self.host_left = None
         self.cancel_quit = None
+        self.release = None        # a newer version on GitHub
+        self.update_info = {'version': None, 'status': ''}
+        self.checker = updates.check_in_background     # replaced in tests
+        self.installer = selfupdate.update_or_open
+        i18n.set_language(settings['lang'])
+        selfupdate.language = i18n.language
 
     # --- entry points used by the server -------------------------------------
     def handle(self, conn, text: str, loopback: bool = False):
@@ -160,12 +167,44 @@ class Room:
             self.start(msg.get('game', 'reflex'), msg.get('games'))
         elif kind == 'settings' and isinstance(msg.get('values'), dict):
             self.settings.update(msg['values'])
+            i18n.set_language(self.settings['lang'])
+        elif kind == 'check_updates':
+            self.check_updates(manual=True)
+        elif kind == 'update':
+            self.install_update()
         elif kind == 'kick':
             self.remove(msg.get('id'), 'kicked')
         elif kind == 'lobby':
             self.to_lobby()
         elif kind == 'quit':
             self.close()
+
+    # --- updates ---------------------------------------------------------------
+    def check_updates(self, manual: bool = True, delay: float = 0.0):
+        """Ask GitHub for a newer release; the host screen shows it in the top bar."""
+        if manual:
+            self.update_info['status'] = i18n.t('update.checking')
+
+        def done(release, error):
+            with self.lock:
+                if release is not None:
+                    self.release = release
+                    self.update_info = {'version': release.version, 'status': ''}
+                elif manual:
+                    self.update_info['status'] = error or i18n.t('update.latest', version=__version__)
+                self.push()
+        self.checker(REPO, APP_NAME, __version__, done, delay=delay)
+
+    def install_update(self):
+        """Download, swap and restart (packaged app); otherwise open the download in the browser."""
+        if self.release is None:
+            return
+
+        def status(text):
+            with self.lock:
+                self.update_info['status'] = text
+                self.push()
+        self.installer(self.release, webbrowser.open, status, self.close, status)
 
     @property
     def max_players(self) -> int:
@@ -378,6 +417,7 @@ class Room:
                           for g in GAMES.values()],
                 'players': [p.public() for p in self.players.values()],
                 'game': self.game.host_view() if self.game and self.phase == 'game' else None,
+                'update': self.update_info,
                 'final': self.final, 'awards': self.awards if self.phase == 'results' else []}
 
     def marathon_view(self):

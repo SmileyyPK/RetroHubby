@@ -131,6 +131,14 @@
       h('button.btn.ghost.small.leave', {onclick: leave}, t('leave')));
   }
 
+  function betweenView() {
+    const m = S.marathon || {};
+    return h('section.lobby', null, meCard(), h('div.grow', null,
+      h('span.muted', null, t('marathon_game', {n: m.index, m: m.count})),
+      h('h1.pixel.red.center', null, m.title || ''),
+      h('p.muted.center', null, t('phone_next'))));
+  }
+
   function byeView() {
     return h('section.lobby', null, h('div.grow', null, h('h1.pixel.red', null, 'Bye'), h('p.muted.center', null, t('bye_' + bye)),
       h('button.btn.primary.big', {onclick: () => { bye = ''; sock.restart(); render(); }}, t('rejoin'))));
@@ -151,7 +159,7 @@
     const g = S && S.game ? Object.assign({}, S.game, {ends_in: 0}) : null;
     const m = module();
     const local = m && m.phone.local ? m.phone.local() : null;
-    const sig = JSON.stringify([bye, !!me, error, pending && 1, S && [S.lang, S.phase, S.playing, S.me, S.final, S.game_id], g, local]);
+    const sig = JSON.stringify([bye, !!me, error, pending && 1, S && [S.lang, S.phase, S.playing, S.me, S.final, S.game_id, S.marathon && S.marathon.next], g, local]);
     if (!force && sig === shown && document.getElementById('app').firstChild) return;
     shown = sig;
     // Keep what the player is typing when the view is rebuilt.
@@ -163,6 +171,7 @@
     else if (!me || !S) view = joinView();
     else if (S.phase === 'game') view = S.playing && S.game ? gameView() : waitingView();
     else if (S.phase === 'results') view = resultsView();
+    else if (S.phase === 'between') view = betweenView();
     else view = lobbyView();
     document.body.dataset.view = view.className;
     $('#app').replaceChildren(view);

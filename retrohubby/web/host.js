@@ -7,6 +7,7 @@
   let S = null, avatars = {}, sock = null, lastQR = '', qrCanvas = null;
   let deadline = 0, lastStep = '', audio = null, quitting = false;
   let selected = localStorage.getItem('rh:game') || 'reflex';
+  let marathon = localStorage.getItem('rh:marathon') === '1';
 
   // --- sound ----------------------------------------------------------------
   function beep(freq, dur, type, delay) {
@@ -52,13 +53,13 @@
     const joinUrl = S.url ? S.url + '?room=' + S.room : '';
     const ready = S.players.filter(p => p.ready && p.connected).length;
     if (!S.games.some(g => g.id === selected)) selected = S.games[0].id;
-    const chosen = S.games.find(g => g.id === selected);
-    const slots = [];
+    const chosen = marathon ? {min: S.min} : S.games.find(g => g.id === selected);
+    const many = S.max > 8, slots = [];
     for (let i = 0; i < S.max; i++) {
       const p = S.players[i];
       if (!p) { slots.push(h('div.slot.empty', null, h('div.avatar'), h('span.dim', null, '—'))); continue; }
       slots.push(h('div.slot' + (p.ready ? '.ready' : '') + (p.connected ? '' : '.off'), null,
-        av(p, 52),
+        av(p, many ? 36 : 52),
         h('div.who', null, h('b', null, p.name),
           h('span.state', null, p.connected ? t(p.ready ? 'ready' : 'not_ready') : t('offline'))),
         h('button.kick', {title: t('kick'), 'aria-label': t('kick'), onclick: () => sock.send({t: 'kick', id: p.id})}, '×')));
@@ -80,23 +81,28 @@
         h('div.panel.players', null,
           h('div.head', null, h('h2', null, t('players')), h('span.mono.muted', null, t('players_count', {n: S.players.length, max: S.max}))),
           S.players.length ? null : h('p.muted.pulse.waiting', null, t('waiting_players')),
-          h('div.slots', null, slots)),
+          h('div.slots' + (many ? '.many' : ''), {style: {'--cols': String(many ? S.max / 2 : 4)}}, slots)),
         h('div.panel.pick', null,
           h('span.muted', null, t('choose_game')),
-          h('div.cards', null, S.games.map(g => h('button.gamecard' + (g.id === selected ? '.on' : ''), {
+          h('div.cards' + (marathon ? '.off' : ''), null, S.games.map(g => h('button.gamecard' + (g.id === selected && !marathon ? '.on' : ''), {
             'aria-pressed': String(g.id === selected),
-            onclick: () => { selected = g.id; localStorage.setItem('rh:game', g.id); render(); }},
+            onclick: () => { selected = g.id; marathon = false; localStorage.setItem('rh:game', g.id); localStorage.setItem('rh:marathon', '0'); render(); }},
           h('b.pixel', null, g.title), h('span.dim.small.mono', null, t('players_min', {n: g.min}))))),
-          h('p.desc', null, t('desc_' + selected)),
-          h('button.btn.primary.start', {disabled: ready < chosen.min, onclick: () => { beep(660, .12); sock.send({t: 'start', game: selected}); }}, t('start')),
+          h('button.marathon' + (marathon ? '.on' : ''), {'aria-pressed': String(marathon), onclick: () => {
+            marathon = !marathon; localStorage.setItem('rh:marathon', marathon ? '1' : '0'); render(); }},
+          h('i.box', null, marathon ? '✓' : ''), h('b', null, t('marathon')),
+          h('span.dim.small', null, t('marathon_count', {n: S.games.filter(g => ready >= g.min).length || S.games.length}))),
+          h('p.desc', null, marathon ? t('desc_marathon') : t('desc_' + selected)),
+          h('button.btn.primary.start', {disabled: ready < chosen.min, onclick: () => { beep(660, .12); sock.send({t: 'start', game: marathon ? 'marathon' : selected}); }}, t('start')),
           ready < chosen.min ? h('p.dim.small.center', null, t('need_players', {n: chosen.min})) : null)));
   }
 
   // Players of this game with their running score; a tick once they have answered.
   function strip(g) {
-    return h('div.strip', null, g.players.map(id => {
+    const many = g.players.length > 8;
+    return h('div.strip' + (many ? '.many' : ''), null, g.players.map(id => {
       const p = player(id), done = g.answered.includes(id);
-      return h('div.chip' + (done ? '.done' : '') + (p.connected ? '' : '.off'), null, av(p, 44),
+      return h('div.chip' + (done ? '.done' : '') + (p.connected ? '' : '.off'), null, av(p, many ? 30 : 44),
         h('div', null, h('b', null, p.name), h('span.pixel.score', null, String(g.scores[id] || 0))));
     }));
   }
@@ -107,20 +113,24 @@
     player: id => player(id), av: (p, size) => av(p, size), countdown, withCount, beep, fanfare,
     answered: g => h('p.dim', null, t('answered', {n: g.answered.length, m: inGame(g)})),
     // Round results: place, avatar, name, the game's value, points (+ bonus) and total.
+    // More than 8 rows go into two narrower columns so 16 players fit on one screen.
     rankTable(title, rows, value, extra) {
+      const many = rows.length > 8;
+      const table = part => h('table.rank' + (many ? '.many' : ''), null, part.map(r => {
+        const p = player(r.id), pts = (r.points || 0) + (r.bonus || 0);
+        return h('tr' + (r.place === 1 ? '.first' : ''), null,
+          h('td.pixel.place', null, r.place ? '#' + r.place : '–'),
+          h('td', null, av(p, many ? 30 : 52)),
+          h('td.name', null, p.name),
+          h('td.mono.value', null, value(r)),
+          h('td.pixel.pts', null, pts ? '+' + pts : ''),
+          h('td.pixel.total', null, String(r.total)));
+      }));
+      const half = Math.ceil(rows.length / 2);
       return h('div.reveal', null,
         h('h2.pixel', null, title),
         extra || null,
-        h('table.rank', null, rows.map(r => {
-          const p = player(r.id), pts = (r.points || 0) + (r.bonus || 0);
-          return h('tr' + (r.place === 1 ? '.first' : ''), null,
-            h('td.pixel.place', null, r.place ? '#' + r.place : '–'),
-            h('td', null, av(p, 52)),
-            h('td.name', null, p.name),
-            h('td.mono.value', null, value(r)),
-            h('td.pixel.pts', null, pts ? '+' + pts : ''),
-            h('td.pixel.total', null, String(r.total)));
-        })),
+        many ? h('div.rank2', null, table(rows.slice(0, half)), table(rows.slice(half))) : table(rows),
         h('p.dim', null, withCount('next_in')));
     },
   };
@@ -133,6 +143,18 @@
     return h('section.game', null, center, strip(g));
   }
 
+  // Marathon: the screen between two games. No scores here; they come after the last game.
+  function between() {
+    const m = S.marathon;
+    return h('section.between', null,
+      h('span.muted.pixel.small', null, t('marathon_game', {n: m.index, m: m.count})),
+      h('h1.pixel.huge.pop', null, m.title),
+      h('p.rule', null, t('desc_' + m.next)),
+      h('ol.queue', null, m.queue.map((id, i) => h('li' + (i + 1 < m.index ? '.done' : i + 1 === m.index ? '.now' : ''), null,
+        h('span.pixel', null, titleOf(id))))),
+      h('p.dim', null, withCount('starts_in')));
+  }
+
   function results() {
     const rows = S.final.map(r => ({...r, p: player(r.id)}));
     const podium = [rows[1], rows[0], rows[2]].filter(Boolean);
@@ -140,7 +162,7 @@
     const evening = [...S.players].sort((a, b) => b.evening - a.evening);
     return h('section.results', null,
       h('div.panel.final', null,
-        h('h1.pixel', null, t('final')),
+        h('h1.pixel', null, S.marathon ? t('marathon_final') : t('final')),
         h('div.podium', null, podium.map(r => h('div.step.p' + r.place, null,
           av(r.p, r.place === 1 ? 120 : 88), h('b', null, r.p.name), h('span.pixel.score', null, String(r.score)),
           h('div.block.pixel', null, '#' + r.place)))),
@@ -156,10 +178,13 @@
   function render() {
     RH.setLang(S.lang);
     const g = S.game;
+    const m = S.marathon, prefix = m ? t('marathon_short') + ' ' + m.index + '/' + m.count + '  ·  ' : '';
     $('#topMid').replaceChildren(...(S.phase === 'game' && g
-      ? [h('span.pixel', null, titleOf(S.game_id) + '  ·  ' + t('round', {n: g.round, m: g.rounds}))]
-      : S.phase === 'results' && S.game_id ? [h('span.pixel', null, titleOf(S.game_id))] : []));
-    const view = S.phase === 'game' && g ? game() : S.phase === 'results' ? results() : lobby();
+      ? [h('span.pixel', null, prefix + titleOf(S.game_id) + '  ·  ' + t('round', {n: g.round, m: g.rounds}))]
+      : S.phase === 'between' && m ? [h('span.pixel', null, t('marathon_short') + '  ·  ' + t('marathon_game', {n: m.index, m: m.count}))]
+      : S.phase === 'results' ? [h('span.pixel', null, m ? t('marathon_short') : titleOf(S.game_id))] : []));
+    const view = S.phase === 'game' && g ? game() : S.phase === 'between' && m ? between()
+      : S.phase === 'results' ? results() : lobby();
     $('#stage').replaceChildren(view);
     tick();
   }
@@ -167,7 +192,11 @@
   function onState(st) {
     const g = st.game;
     S = st;
-    if (g) {
+    if (st.phase === 'between' && st.marathon) {
+      deadline = performance.now() + st.marathon.ends_in * 1000;
+      if (lastStep !== 'between') { beep(392, .12); beep(523, .12, 'square', .12); beep(659, .2, 'square', .24); }
+      lastStep = 'between';
+    } else if (g) {
       deadline = performance.now() + g.ends_in * 1000;
       const m = module();
       if (m && m.host.onState) m.host.onState(g, ctx);
@@ -201,6 +230,7 @@
     if (!S) return;
     seg($('#setLang'), ['en', 'pl'], S.settings.lang, v => v === 'en' ? 'English' : 'Polski', 'lang');
     seg($('#setRounds'), [3, 5, 8], S.settings.rounds, String, 'rounds');
+    seg($('#setMax'), [8, 10, 12, 14, 16], S.settings.max_players, String, 'max_players');
     seg($('#setSound'), [true, false], S.settings.sound, v => t(v ? 'on' : 'off'), 'sound');
   }
   $('#setBtn').onclick = () => { $('#settings').hidden = false; };

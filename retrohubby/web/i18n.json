@@ -146,7 +146,16 @@
     "sk_word": "{name}'s word",
     "sk_nothing": "(nothing)",
     "undo": "Undo",
-    "pr_total": "{n} rules in total."
+    "pr_total": "{n} rules in total.",
+    "lobby_size": "Lobby size",
+    "marathon": "All games in a row",
+    "marathon_count": "{n} games",
+    "desc_marathon": "Marathon: every game one after another with one shared score. Games that need more players are skipped. Results only at the very end.",
+    "marathon_short": "Marathon",
+    "marathon_game": "Game {n} / {m}",
+    "starts_in": "Starts in {s} s",
+    "marathon_final": "Marathon results",
+    "phone_next": "Up next. Watch the big screen!"
   },
   "pl": {
     "tagline": "Gry imprezowe na dużym ekranie. Telefony są kontrolerami.",
@@ -295,6 +304,15 @@
     "sk_word": "Hasło: {name}",
     "sk_nothing": "(nic)",
     "undo": "Cofnij",
-    "pr_total": "Wszystkich zasad: {n}."
+    "pr_total": "Wszystkich zasad: {n}.",
+    "lobby_size": "Rozmiar lobby",
+    "marathon": "Wszystkie gry po kolei",
+    "marathon_count": "Gier: {n}",
+    "desc_marathon": "Maraton: wszystkie gry jedna po drugiej, z jednym wspólnym wynikiem. Gry dla większej liczby graczy są pomijane. Wyniki dopiero na samym końcu.",
+    "marathon_short": "Maraton",
+    "marathon_game": "Gra {n} / {m}",
+    "starts_in": "Start za {s} s",
+    "marathon_final": "Wyniki maratonu",
+    "phone_next": "Za chwilę. Patrzcie na duży ekran!"
   }
 }

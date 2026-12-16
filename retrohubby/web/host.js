@@ -8,6 +8,9 @@
   let deadline = 0, lastStep = '', audio = null, quitting = false;
   let selected = localStorage.getItem('rh:game') || 'reflex';
   let marathon = localStorage.getItem('rh:marathon') === '1';
+  let mgames = null;   // games chosen for a marathon, in playing order
+  try { mgames = JSON.parse(localStorage.getItem('rh:mgames')); } catch (e) { /* first run */ }
+  const saveMarathon = () => localStorage.setItem('rh:mgames', JSON.stringify(mgames));
 
   // --- sound ----------------------------------------------------------------
   function beep(freq, dur, type, delay) {
@@ -53,7 +56,12 @@
     const joinUrl = S.url ? S.url + '?room=' + S.room : '';
     const ready = S.players.filter(p => p.ready && p.connected).length;
     if (!S.games.some(g => g.id === selected)) selected = S.games[0].id;
+    if (!Array.isArray(mgames)) mgames = S.games.map(g => g.id);
+    mgames = mgames.filter(id => S.games.some(g => g.id === id));
+    const playable = id => ready >= S.games.find(g => g.id === id).min;
+    const queue = mgames.filter(playable);
     const chosen = marathon ? {min: S.min} : S.games.find(g => g.id === selected);
+    const canStart = ready >= chosen.min && (!marathon || queue.length > 0);
     const many = S.max > 8, slots = [];
     for (let i = 0; i < S.max; i++) {
       const p = S.players[i];
@@ -84,17 +92,38 @@
           h('div.slots' + (many ? '.many' : ''), {style: {'--cols': String(many ? S.max / 2 : 4)}}, slots)),
         h('div.panel.pick', null,
           h('span.muted', null, t('choose_game')),
-          h('div.cards' + (marathon ? '.off' : ''), null, S.games.map(g => h('button.gamecard' + (g.id === selected && !marathon ? '.on' : ''), {
-            'aria-pressed': String(g.id === selected),
-            onclick: () => { selected = g.id; marathon = false; localStorage.setItem('rh:game', g.id); localStorage.setItem('rh:marathon', '0'); render(); }},
-          h('b.pixel', null, g.title), h('span.dim.small.mono', null, t('players_min', {n: g.min}))))),
-          h('button.marathon' + (marathon ? '.on' : ''), {'aria-pressed': String(marathon), onclick: () => {
-            marathon = !marathon; localStorage.setItem('rh:marathon', marathon ? '1' : '0'); render(); }},
-          h('i.box', null, marathon ? '✓' : ''), h('b', null, t('marathon')),
-          h('span.dim.small', null, t('marathon_count', {n: S.games.filter(g => ready >= g.min).length || S.games.length}))),
+          // One game, or in a marathon: tap cards to add or remove them; the badge is the playing order.
+          h('div.cards' + (marathon ? '.picking' : ''), null, S.games.map(g => {
+            const order = mgames.indexOf(g.id), on = marathon ? order >= 0 : g.id === selected;
+            return h('button.gamecard' + (on ? '.on' : '') + (marathon && on && !playable(g.id) ? '.skip' : ''), {
+              'aria-pressed': String(on),
+              onclick: () => {
+                if (marathon) { if (order >= 0) mgames.splice(order, 1); else mgames.push(g.id); saveMarathon(); }
+                else { selected = g.id; localStorage.setItem('rh:game', g.id); }
+                render();
+              }},
+            marathon && on ? h('i.order.mono', null, String(order + 1)) : null,
+            h('b.pixel', null, g.title), h('span.dim.small.mono', null, t('players_min', {n: g.min})));
+          })),
+          h('div.mrow', null,
+            h('button.marathon' + (marathon ? '.on' : ''), {'aria-pressed': String(marathon), onclick: () => {
+              marathon = !marathon; localStorage.setItem('rh:marathon', marathon ? '1' : '0'); render(); }},
+            h('i.box', null, marathon ? '✓' : ''), h('b', null, t('marathon')),
+            h('span.dim.small', null, t('marathon_count', {n: queue.length}))),
+            marathon ? h('button.btn.ghost.small', {onclick: () => { mgames = S.games.map(g => g.id); saveMarathon(); render(); }}, t('marathon_all')) : null,
+            marathon ? h('button.btn.ghost.small', {onclick: () => {
+              const pool = S.games.map(g => g.id).filter(playable);
+              const from = pool.length >= 3 ? pool : S.games.map(g => g.id);
+              for (let i = from.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [from[i], from[j]] = [from[j], from[i]]; }
+              mgames = from.slice(0, 3); saveMarathon(); render();
+            }}, t('marathon_random')) : null),
           h('p.desc', null, marathon ? t('desc_marathon') : t('desc_' + selected)),
-          h('button.btn.primary.start', {disabled: ready < chosen.min, onclick: () => { beep(660, .12); sock.send({t: 'start', game: marathon ? 'marathon' : selected}); }}, t('start')),
-          ready < chosen.min ? h('p.dim.small.center', null, t('need_players', {n: chosen.min})) : null)));
+          h('button.btn.primary.start', {disabled: !canStart, onclick: () => {
+            beep(660, .12);
+            sock.send(marathon ? {t: 'start', game: 'marathon', games: queue} : {t: 'start', game: selected});
+          }}, t('start')),
+          ready < chosen.min ? h('p.dim.small.center', null, t('need_players', {n: chosen.min}))
+            : !canStart ? h('p.dim.small.center', null, t('marathon_none')) : null)));
   }
 
   // Players of this game with their running score; a tick once they have answered.

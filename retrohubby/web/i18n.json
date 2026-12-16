@@ -148,9 +148,9 @@
     "undo": "Undo",
     "pr_total": "{n} rules in total.",
     "lobby_size": "Lobby size",
-    "marathon": "All games in a row",
+    "marathon": "Marathon: games in a row",
     "marathon_count": "{n} games",
-    "desc_marathon": "Marathon: every game one after another with one shared score. Games that need more players are skipped. Results only at the very end.",
+    "desc_marathon": "Marathon: the chosen games one after another with one shared score. Tap the cards to add or remove games; the numbers show the order. Games that need more players are skipped. Results only at the very end.",
     "marathon_short": "Marathon",
     "marathon_game": "Game {n} / {m}",
     "starts_in": "Starts in {s} s",
@@ -230,7 +230,10 @@
     "rl_shared_phone": "Someone else said it too: one rarity lower.",
     "your_total_m": "Depth {n} m",
     "end_game": "End game",
-    "end_confirm": "End this game and go back to the lobby? Points from it won't count."
+    "end_confirm": "End this game and go back to the lobby? Points from it won't count.",
+    "marathon_all": "All games",
+    "marathon_random": "Random 3",
+    "marathon_none": "Choose at least one game you have enough players for"
   },
   "pl": {
     "tagline": "Gry imprezowe na dużym ekranie. Telefony są kontrolerami.",
@@ -381,9 +384,9 @@
     "undo": "Cofnij",
     "pr_total": "Wszystkich zasad: {n}.",
     "lobby_size": "Rozmiar lobby",
-    "marathon": "Wszystkie gry po kolei",
+    "marathon": "Maraton: gry po kolei",
     "marathon_count": "Gier: {n}",
-    "desc_marathon": "Maraton: wszystkie gry jedna po drugiej, z jednym wspólnym wynikiem. Gry dla większej liczby graczy są pomijane. Wyniki dopiero na samym końcu.",
+    "desc_marathon": "Maraton: wybrane gry jedna po drugiej, z jednym wspólnym wynikiem. Stuknij karty, żeby dodać lub usunąć gry; numery pokazują kolejność. Gry dla większej liczby graczy są pomijane. Wyniki dopiero na samym końcu.",
     "marathon_short": "Maraton",
     "marathon_game": "Gra {n} / {m}",
     "starts_in": "Start za {s} s",
@@ -463,6 +466,9 @@
     "rl_shared_phone": "Ktoś inny podał to samo: poziom rzadkości niżej.",
     "your_total_m": "Głębokość {n} m",
     "end_game": "Zakończ grę",
-    "end_confirm": "Zakończyć tę grę i wrócić do lobby? Punkty z niej nie zostaną policzone."
+    "end_confirm": "Zakończyć tę grę i wrócić do lobby? Punkty z niej nie zostaną policzone.",
+    "marathon_all": "Wszystkie gry",
+    "marathon_random": "Losowe 3",
+    "marathon_none": "Wybierz co najmniej jedną grę, na którą jest dość graczy"
   }
 }

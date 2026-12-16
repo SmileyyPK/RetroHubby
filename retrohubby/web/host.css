@@ -42,7 +42,13 @@ section { height: 100%; }
 .slots.many { gap: .4em; }
 .slots.many .slot { padding: .35em .2em; font-size: .8em; }
 .slots.many .slot.empty .avatar { width: 36px; height: 36px; }
-.cards.off { opacity: .4; }
+.mrow { display: flex; gap: .5em; align-items: stretch; }
+.mrow .marathon { flex: 1; }
+.gamecard { position: relative; }
+.gamecard .order { position: absolute; top: .35em; right: .45em; min-width: 1.5em; height: 1.5em; border-radius: 99px;
+  background: var(--red); color: #fff; font-style: normal; font-size: .8em; display: grid; place-items: center; padding: 0 .3em; }
+.cards.picking .gamecard:not(.on) { opacity: .55; }
+.gamecard.skip { border-style: dashed; opacity: .6; }
 .marathon { display: flex; align-items: center; gap: .7em; padding: .6em .9em; border-radius: 14px; border: 1px solid var(--line);
   background: var(--bg); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
 .marathon:hover { border-color: #2a2a2f; }

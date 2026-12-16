@@ -59,10 +59,11 @@ def finish(room, host, shot, name):
     shot(host, 'host-%s-results' % name)
 
 
-def play_ballpark(room, host, phones, shot):
-    start_game(room, host, 'Ballpark')
+def play_ballpark(room, host, phones, shot, marathon=False):
+    if not marathon:
+        start_game(room, host, 'Ballpark')
     seen, deadline = set(), time.time() + 150
-    while room.phase == 'game' and time.time() < deadline:
+    while room.phase == 'game' and room.game.id == 'ballpark' and time.time() < deadline:
         with room.lock:
             g = room.game
             key = '%d-%s' % (g.round, g.step)
@@ -93,17 +94,19 @@ def play_ballpark(room, host, phones, shot):
             shot(host, 'host-ballpark-reveal')
             shot(phones[0], 'phone-ballpark-reveal')
         time.sleep(.1)
-    finish(room, host, shot, 'ballpark')
-    assert any(row['score'] for row in room.final), room.final
+    if not marathon:
+        finish(room, host, shot, 'ballpark')
+        assert any(row['score'] for row in room.final), room.final
 
 
 ANSWERS = ['Pierogi with extra butter', 'Cold pizza for breakfast', 'Tacos, every single day']
 
 
-def play_whosaid(room, host, phones, shot):
-    start_game(room, host, 'Who Said It?')
+def play_whosaid(room, host, phones, shot, marathon=False):
+    if not marathon:
+        start_game(room, host, 'Who Said It?')
     seen, deadline = set(), time.time() + 150
-    while room.phase == 'game' and time.time() < deadline:
+    while room.phase == 'game' and room.game.id == 'whosaid' and time.time() < deadline:
         with room.lock:
             g = room.game
             key = '%d-%s-%d' % (g.round, g.step, g.item)
@@ -133,13 +136,16 @@ def play_whosaid(room, host, phones, shot):
             shot(host, 'host-whosaid-reveal')
             shot(phones[0], 'phone-whosaid-reveal')
         time.sleep(.1)
-    finish(room, host, shot, 'whosaid')
+    if not marathon:
+        finish(room, host, shot, 'whosaid')
 
 
-def play_panic(room, host, phones, shot):
-    start_game(room, host, 'PanicRoom')
+def play_panic(room, host, phones, shot, marathon=False):
+    if not marathon:
+        start_game(room, host, 'PanicRoom')
     seen, deadline = set(), time.time() + 120
-    while room.phase == 'game' and time.time() < deadline:
+    game = room.game
+    while room.phase == 'game' and room.game.id == 'panic' and time.time() < deadline:
         with room.lock:
             g = room.game
             step, rnd, answer, strikes = g.step, g.round, g.answer, g.strikes
@@ -163,8 +169,9 @@ def play_panic(room, host, phones, shot):
             shot(host, 'host-panic-reveal')
             shot(phones[0], 'phone-panic-reveal')
         time.sleep(.1)
-    finish(room, host, shot, 'panic')
-    assert room.game.solved == room.game.rounds, room.game.solved
+    assert game.solved == game.rounds or marathon, game.solved
+    if not marathon:
+        finish(room, host, shot, 'panic')
 
 
 def draw(page, k):
@@ -177,10 +184,12 @@ def draw(page, k):
     page.mouse.up()
 
 
-def play_sketch(room, host, phones, shot):
-    start_game(room, host, 'Sketch Relay')
+def play_sketch(room, host, phones, shot, marathon=False):
+    if not marathon:
+        start_game(room, host, 'Sketch Relay')
     seen, deadline = set(), time.time() + 150
-    while room.phase == 'game' and time.time() < deadline:
+    game = room.game
+    while room.phase == 'game' and room.game.id == 'sketch' and time.time() < deadline:
         with room.lock:
             g = room.game
             step, key = g.step, '%d-%s-%d-%d' % (g.round, g.step, g.s, getattr(g, 'shown', -1))
@@ -209,8 +218,267 @@ def play_sketch(room, host, phones, shot):
             time.sleep(1.8)
             shot(host, 'host-sketch-show-%d' % (len([k for k in seen if 'show' in k])))
         time.sleep(.1)
-    finish(room, host, shot, 'sketch')
-    assert sum(room.game.score.values()) > 0
+    assert sum(game.score.values()) > 0
+    if not marathon:
+        finish(room, host, shot, 'sketch')
+
+
+def play_reflex(room, host, phones, shot):
+    """Already started (by the lobby's default card or by a marathon)."""
+    deadline = time.time() + 5
+    while room.phase != 'game' and time.time() < deadline:
+        time.sleep(.05)
+    seen, deadline = set(), time.time() + 120
+    while room.phase == 'game' and room.game.id == 'reflex' and time.time() < deadline:
+        g = room.game
+        step, kind = (g.step, g.kind) if g else ('', '')
+        key = '%s-%s' % (kind, step)
+        if step in ('intro', 'reveal', 'go', 'fake') and key not in seen:
+            seen.add(key)
+            time.sleep(.25)
+            shot(host, 'host-' + key)
+            if step in ('go', 'reveal', 'intro'):
+                shot(phones[0], 'phone-' + key)
+        if step == 'go':
+            for i, page in enumerate(phones):
+                zone = page.locator('section.zone.go')
+                if not zone.count():
+                    continue
+                if kind == 'mash':
+                    for _ in range(8 + 4 * i):
+                        tap(zone)
+                elif kind == 'seven':
+                    time.sleep(1.5 if i == 0 else .4)
+                    tap(zone)
+                else:
+                    time.sleep(.05 * i)
+                    tap(zone)
+        time.sleep(.05)
+
+
+def play_oddone(room, host, phones, shot, marathon=False):
+    if not marathon:
+        start_game(room, host, 'Odd One Out')
+    game, seen, deadline = room.game, set(), time.time() + 150
+    while room.phase == 'game' and room.game is game and time.time() < deadline:
+        with room.lock:
+            step, key, odd = game.step, '%d-%s' % (game.round, game.step), game.odd
+        if step == 'answer':
+            for i, page in enumerate(phones):
+                field = page.locator('#ooInput')
+                if field.count():
+                    if i == 0 and key not in seen:
+                        seen.add(key)
+                        shot(page, 'phone-oddone-answer')
+                    field.fill(['About eight', 'Seven hours', 'Five, sadly'][i])
+                    tap(page.locator('.askform button'))
+        elif step == 'vote':
+            if key not in seen:
+                seen.add(key)
+                time.sleep(.3)
+                shot(host, 'host-oddone-vote')
+            for i, page in enumerate(phones):
+                choices = page.locator('.choice')
+                if choices.count():
+                    if 'phone-oddone-vote' not in seen:
+                        seen.add('phone-oddone-vote')
+                        shot(page, 'phone-oddone-vote')
+                    names = [n for n in NAMES if n != NAMES[i]]
+                    odd_name = room.players[odd].name
+                    target = odd_name if odd_name in names else names[0]
+                    tap(page.locator('.choice:has-text("%s")' % target))
+        elif step == 'reveal' and key not in seen:
+            seen.add(key)
+            time.sleep(.5)
+            shot(host, 'host-oddone-reveal')
+            shot(phones[0], 'phone-oddone-reveal')
+        time.sleep(.1)
+    if not marathon:
+        finish(room, host, shot, 'oddone')
+        assert any(row['score'] for row in room.final), room.final
+
+
+def play_auction(room, host, phones, shot, marathon=False):
+    if not marathon:
+        start_game(room, host, 'Junk Auction')
+    game, seen, deadline = room.game, set(), time.time() + 150
+    while room.phase == 'game' and room.game is game and time.time() < deadline:
+        with room.lock:
+            step, key, bids, leader = game.step, '%d-%s' % (game.round, game.step), game.bids, game.leader
+        if step == 'bid':
+            if bids < 4:
+                k = bids % len(phones)
+                button = phones[k].locator('.raises button').nth(bids % 3)
+                if button.count() and button.is_enabled():
+                    tap(button)
+            elif key not in seen:
+                seen.add(key)
+                time.sleep(.3)
+                shot(host, 'host-auction-bid')
+                shot(phones[0], 'phone-auction-bid')
+        elif step == 'reveal' and key not in seen:
+            seen.add(key)
+            time.sleep(.4)
+            shot(host, 'host-auction-reveal')
+        time.sleep(.15)
+    if not marathon:
+        finish(room, host, shot, 'auction')
+
+
+def test_photo():
+    """A photo-like test picture: a mug on a table."""
+    from PIL import Image, ImageDraw
+    path = SHOTS / 'zoom-test.jpg'
+    if not path.exists():
+        im = Image.new('RGB', (1200, 900), '#6b4f3a')
+        d = ImageDraw.Draw(im)
+        d.rectangle([0, 600, 1200, 900], fill='#3b2a20')
+        d.rectangle([450, 300, 750, 700], fill='#e8e8e8', outline='#999', width=8)
+        d.ellipse([700, 380, 860, 600], outline='#e8e8e8', width=40)
+        d.ellipse([480, 280, 720, 330], fill='#4a2c1a')
+        im.save(path, quality=90)
+    return str(path)
+
+
+def play_zoom(room, host, phones, shot, marathon=False):
+    if not marathon:
+        start_game(room, host, 'Zoom Out')
+    game, seen, deadline = room.game, set(), time.time() + 200
+    while room.phase == 'game' and room.game is game and time.time() < deadline:
+        with room.lock:
+            step, key, shooter = game.step, '%d-%s' % (game.round, game.step), game.photographer
+        idx = next(i for i, n in enumerate(NAMES) if room.players[shooter].name == n)
+        if step == 'shoot':
+            page = phones[idx]
+            if page.locator('#zoFile').count() and not page.locator('img.sketchimg').count():
+                page.set_input_files('#zoFile', test_photo())
+                page.wait_for_selector('img.sketchimg')
+            if page.locator('#zoLabel').count() and page.locator('img.sketchimg').count():
+                if key not in seen:
+                    seen.add(key)
+                    shot(page, 'phone-zoom-shoot')
+                page.fill('#zoLabel', 'Coffee mug')
+                tap(page.locator('.askform button'))
+        elif step == 'zoom':
+            if key not in seen:
+                seen.add(key)
+                time.sleep(2.5)
+                shot(host, 'host-zoom-zoom')
+            for i, page in enumerate(phones):
+                field = page.locator('#zoGuess')
+                if i != idx and field.count():
+                    if 'phone-zoom-guess' not in seen:
+                        seen.add('phone-zoom-guess')
+                        field.fill('cup')
+                        tap(page.locator('.askform button'))
+                        page.wait_for_timeout(400)
+                        shot(page, 'phone-zoom-guess')
+                        page.wait_for_timeout(1500)
+                    field = page.locator('#zoGuess')
+                    if field.count():
+                        field.fill('a coffee mug')
+                        tap(page.locator('.askform button'))
+        elif step == 'reveal' and key not in seen:
+            seen.add(key)
+            time.sleep(1)
+            shot(host, 'host-zoom-reveal')
+        time.sleep(.15)
+    assert sum(game.score.values()) > 0
+    if not marathon:
+        finish(room, host, shot, 'zoom')
+
+
+PLAY = {'reflex': play_reflex, 'ballpark': play_ballpark, 'whosaid': play_whosaid, 'panic': play_panic,
+        'sketch': play_sketch, 'oddone': play_oddone, 'auction': play_auction, 'zoom': play_zoom}
+
+
+def play_marathon(room, host, phones, shot, lang):
+    host.click('.marathon')
+    host.wait_for_selector('.marathon.on')
+    shot(host, 'host-lobby-marathon')
+    host.click('.start')
+    played, deadline = [], time.time() + 600
+    while room.phase != 'results' and time.time() < deadline:
+        if room.phase == 'game':
+            gid = room.game.id
+            played.append(gid)
+            fn = PLAY[gid]
+            fn(room, host, phones, shot) if gid == 'reflex' else fn(room, host, phones, shot, marathon=True)
+        elif room.phase == 'between':
+            host.wait_for_selector('.between')
+            phones[0].wait_for_selector('h1.pixel.red')
+            if len(played) == 1:
+                time.sleep(.3)
+                shot(host, 'host-marathon-between')
+                shot(phones[0], 'phone-marathon-between')
+            while room.phase == 'between':
+                time.sleep(.1)
+        else:
+            time.sleep(.1)
+    assert room.phase == 'results', room.phase
+    assert played == list(PLAY), played
+    host.wait_for_selector('.podium')
+    assert host.locator('h1.pixel').first.inner_text().lower() == ('marathon results' if lang == 'en' else 'wyniki maratonu')
+    time.sleep(.5)
+    shot(host, 'host-marathon-results')
+    play_again(room, host, phones, lang)
+    host.click('.marathon')       # back to single games for the next run
+    host.wait_for_selector('.marathon:not(.on)')
+
+
+def big_lobby(room, host, phones, shot):
+    """13 more players (in-process connections) for a 16-player lobby and round table."""
+    from tests.helpers import FakeConn, send
+    host.click('#setBtn')
+    host.click('#setMax button:has-text("16")')
+    host.click('#closeSet')
+    bots = []
+    for i in range(13):
+        conn = FakeConn()
+        send(room, conn, t='join', room=room.code, name='Bot %d' % (i + 1))
+        send(room, conn, t='ready', value=True)
+        bots.append(conn)
+    deadline = time.time() + 10
+    while host.locator('.slot:not(.empty)').count() != 16 and time.time() < deadline:
+        time.sleep(.1)
+    assert host.locator('.slot:not(.empty)').count() == 16
+    for panel in host.locator('.lobby .panel').all():       # nothing cut off with 16 players
+        size = panel.evaluate('el => [el.scrollHeight, el.clientHeight]')
+        assert size[0] <= size[1] + 1, size
+    time.sleep(.3)
+    shot(host, 'host-lobby-16')
+    host.click('.gamecard:has-text("Ballpark")')
+    host.click('.start')
+    host.wait_for_selector('#stage .game')
+    deadline = time.time() + 90
+    while time.time() < deadline:
+        with room.lock:
+            step = room.game.step
+            answer = room.game.q['a']
+        if step == 'answer':
+            for i, page in enumerate(phones):
+                field = page.locator('#bpInput')
+                if field.count():
+                    field.fill(str(answer + i))
+                    tap(page.locator('.askform button'))
+            for k, conn in enumerate(bots):
+                send(room, conn, t='input', value=answer * (2 + k))
+        if step == 'reveal':
+            break
+        time.sleep(.2)
+    host.wait_for_selector('.rank2')
+    time.sleep(.4)
+    shot(host, 'host-ballpark-16')
+    send(room, bots[0], t='leave')
+    with room.lock:
+        room.to_lobby()
+        for conn in bots[1:]:
+            pid = room.conns.get(conn)
+            if pid:
+                room.remove(pid, 'kicked')
+        room.settings.update({'max_players': 8})
+        room.push()
+    host.wait_for_selector('.lobby')
 
 
 def main(lang='en'):
@@ -259,32 +527,7 @@ def main(lang='en'):
         shot(host, 'host-lobby')
         host.click('.start')
 
-        seen, deadline = set(), time.time() + 120
-        while room.phase != 'results' and time.time() < deadline:
-            g = room.game
-            step, kind = (g.step, g.kind) if g else ('', '')
-            key = '%s-%s' % (kind, step)
-            if step in ('intro', 'reveal', 'go', 'fake') and key not in seen:
-                seen.add(key)
-                time.sleep(.25)
-                shot(host, 'host-' + key)
-                if step in ('go', 'reveal', 'intro'):
-                    shot(phones[0], 'phone-' + key)
-            if step == 'go':
-                for i, page in enumerate(phones):
-                    zone = page.locator('section.zone.go')
-                    if not zone.count():
-                        continue
-                    if kind == 'mash':
-                        for _ in range(8 + 4 * i):
-                            tap(zone)
-                    elif kind == 'seven':
-                        time.sleep(1.5 if i == 0 else .4)
-                        tap(zone)
-                    else:
-                        time.sleep(.05 * i)
-                        tap(zone)
-            time.sleep(.05)
+        play_reflex(room, host, phones, shot)
         assert room.phase == 'results', 'game did not finish: %s' % room.phase
         host.wait_for_selector('.podium')
         time.sleep(.6)
@@ -312,6 +555,12 @@ def main(lang='en'):
         play_again(room, host, phones, lang)
         play_sketch(room, host, phones, shot)
         play_again(room, host, phones, lang)
+        for fn in (play_oddone, play_auction, play_zoom):
+            fn(room, host, phones, shot)
+            play_again(room, host, phones, lang)
+        play_marathon(room, host, phones, shot, lang)
+        if lang == 'en':
+            big_lobby(room, host, phones, shot)
         assert not errors, errors
         browser.close()
     room.close()

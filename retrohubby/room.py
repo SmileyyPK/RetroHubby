@@ -342,10 +342,18 @@ class Room:
             p.ready = bool(msg.get('value'))   # a latecomer joins the marathon from its next game
         elif kind == 'avatar':
             data = msg.get('data')
-            if isinstance(data, str) and data.startswith(AVATAR_PREFIX) and len(data) <= AVATAR_MAX:
-                p.avatar = data
+            if data is None or (isinstance(data, str) and data.startswith(AVATAR_PREFIX) and len(data) <= AVATAR_MAX):
+                p.avatar = data   # None: back to the letter
                 for conn in self.hosts:
                     conn.send(json.dumps({'t': 'avatar', 'id': pid, 'data': data}))
+        elif kind == 'rename' and self.phase in ('lobby', 'results'):
+            name = clean_name(msg.get('name'))
+            if not name:
+                p.conn.send(json.dumps({'t': 'error', 'code': 'name', 'soft': True}))
+            elif any(q is not p and q.name.casefold() == name.casefold() for q in self.players.values()):
+                p.conn.send(json.dumps({'t': 'error', 'code': 'name_taken', 'soft': True}))
+            else:
+                p.name = name
         elif kind == 'input' and self.phase == 'game' and self.game:
             self.game.input(pid, msg)
         elif kind == 'leave':

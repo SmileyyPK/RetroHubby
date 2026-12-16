@@ -238,7 +238,10 @@
     "join_next": "Join from the next game",
     "joined_next": "You're in from the next game. Your marathon score starts at zero.",
     "cancel_join": "Just watch",
-    "marathon_late": "A marathon is on. Jump in from the next game."
+    "marathon_late": "A marathon is on. Jump in from the next game.",
+    "edit_profile": "Change name or avatar",
+    "save": "Save",
+    "cancel": "Cancel"
   },
   "pl": {
     "tagline": "Gry imprezowe na dużym ekranie. Telefony są kontrolerami.",
@@ -479,6 +482,9 @@
     "join_next": "Dołącz od następnej gry",
     "joined_next": "Grasz od następnej gry. Twój wynik w maratonie zaczyna się od zera.",
     "cancel_join": "Tylko oglądam",
-    "marathon_late": "Trwa maraton. Wskocz od następnej gry."
+    "marathon_late": "Trwa maraton. Wskocz od następnej gry.",
+    "edit_profile": "Zmień nick lub awatar",
+    "save": "Zapisz",
+    "cancel": "Anuluj"
   }
 }

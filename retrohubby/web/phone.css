@@ -44,6 +44,7 @@ body.phone {
 .readybtn:active { transform: scale(.96); }
 .readybtn.on { background: rgba(34,197,94,.14); border-color: var(--ok); box-shadow: 0 0 50px rgba(34,197,94,.25); }
 .leave { align-self: center; margin-top: 8px; }
+.edit { align-self: flex-start; margin-top: 10px; }
 .grow .howto { color: var(--muted); max-width: 26em; line-height: 1.4; margin: 0; }
 
 /* game zone fills the screen */

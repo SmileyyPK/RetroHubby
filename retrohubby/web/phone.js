@@ -11,7 +11,7 @@
   const query = new URLSearchParams(location.search);
   let room = (query.get('room') || store.get('room') || '').toUpperCase();
   let S = null, me = null, sock = null, pending = null, error = '', bye = '';
-  let canvas = null, drawn = false;
+  let canvas = null, drawn = false, editing = false;
 
   const tokenKey = () => 'token:' + room;
 
@@ -79,9 +79,31 @@
     return h('div.me', null, RH.avatar(S.me, store.get('avatar'), 56), h('div', null, h('b', null, S.me.name), h('span.muted.pixel', null, String(S.me.evening))));
   }
 
+  // Change the nickname or the doodle without leaving the room (lobby only).
+  function profileView() {
+    const name = h('input.namein#nameEdit', {value: S.me.name, maxlength: 16, autocomplete: 'nickname', 'aria-label': t('nickname')});
+    const form = h('form.joinform', {onsubmit: e => {
+      e.preventDefault();
+      const value = name.value.trim();
+      if (value && value !== S.me.name) { sock.send({t: 'rename', name: value}); store.set('name', value); }
+      const avatar = drawn ? shrink(canvas) : null;
+      if (avatar !== store.get('avatar')) { store.set('avatar', avatar); sock.send({t: 'avatar', data: avatar}); }
+      editing = false; error = '';
+      render(true);
+    }},
+    h('label', null, h('span.muted', null, t('nickname')), name),
+    h('span.muted', null, t('draw_avatar')),
+    avatarPad(),
+    error ? h('p.err', null, t('err_' + error)) : null,
+    h('button.btn.primary.big', {type: 'submit'}, t('save')),
+    h('button.btn.ghost.small.leave', {type: 'button', onclick: () => { editing = false; error = ''; render(true); }}, t('cancel')));
+    return h('section.join.profile', null, form);
+  }
+
   function lobbyView() {
     const ready = S.me.ready;
     return h('section.lobby', null, meCard(),
+      ready ? null : h('button.btn.ghost.small.edit', {onclick: () => { editing = true; error = ''; render(true); }}, t('edit_profile')),
       h('div.grow', null,
         h('button.readybtn' + (ready ? '.on' : ''), {onclick: () => sock.send({t: 'ready', value: !ready})},
           h('span.pixel', null, ready ? t('ready') + '!' : t('im_ready'))),
@@ -178,7 +200,7 @@
     const g = S && S.game ? Object.assign({}, S.game, {ends_in: 0}) : null;
     const m = module();
     const local = m && m.phone.local ? m.phone.local() : null;
-    const sig = JSON.stringify([bye, !!me, error, pending && 1, S && [S.lang, S.phase, S.playing, S.me, S.final, S.game_id, S.marathon && [S.marathon.next, S.marathon.in], S.watch], g, local]);
+    const sig = JSON.stringify([bye, !!me, error, editing, pending && 1, S && [S.lang, S.phase, S.playing, S.me, S.final, S.game_id, S.marathon && [S.marathon.next, S.marathon.in], S.watch], g, local]);
     if (!force && sig === shown && document.getElementById('app').firstChild) return;
     shown = sig;
     // Keep what the player is typing when the view is rebuilt.
@@ -191,6 +213,7 @@
     else if (S.phase === 'game') view = S.playing && S.game ? gameView() : waitingView();
     else if (S.phase === 'results') view = resultsView();
     else if (S.phase === 'between') view = betweenView();
+    else if (editing) view = profileView();
     else view = lobbyView();
     document.body.dataset.view = view.className;
     $('#app').replaceChildren(view);
@@ -217,11 +240,14 @@
       pending = null; error = '';
     } else if (msg.t === 'state') {
       S = msg;
+      if (S.phase !== 'lobby') editing = false;
       if (S.game) {
         countEnd = performance.now() + S.game.ends_in * 1000;
         const m = module();
         if (m && m.phone.onState && S.playing) m.phone.onState(S.game, ctx);
       }
+    } else if (msg.t === 'error' && msg.soft) {
+      error = msg.code; editing = true;   // e.g. the new nickname is taken: stay in the room
     } else if (msg.t === 'error') {
       if (store.get(tokenKey()) && !pending) store.set(tokenKey(), null);   // stale token: ask again
       else error = msg.code;

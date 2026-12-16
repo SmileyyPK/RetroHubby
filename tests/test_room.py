@@ -88,6 +88,28 @@ class RoomTest(unittest.TestCase):
         # While that player is connected the name stays taken.
         self.assertEqual(join(self.room, 'ALA').last('error')['code'], 'name_taken')
 
+    def test_rename_and_clear_avatar_in_the_lobby(self):
+        h = host(self.room)
+        a = join(self.room, 'Ala')
+        b = join(self.room, 'Bob')
+        send(self.room, a, t='rename', name='  Alicja ')
+        self.assertEqual(a.last()['me']['name'], 'Alicja')
+        send(self.room, a, t='rename', name='bob')
+        self.assertEqual(a.last('error'), {'t': 'error', 'code': 'name_taken', 'soft': True})
+        send(self.room, a, t='rename', name='   ')
+        self.assertEqual(a.last('error')['code'], 'name')
+        self.assertEqual(self.room.players[1].name, 'Alicja')
+        self.assertFalse(a.closed)
+        send(self.room, a, t='avatar', data='data:image/png;base64,AAAA')
+        send(self.room, a, t='avatar', data=None)
+        self.assertIsNone(self.room.players[1].avatar)
+        self.assertEqual(h.last('avatar'), {'t': 'avatar', 'id': 1, 'data': None})
+        for conn in (a, b):
+            send(self.room, conn, t='ready', value=True)
+        send(self.room, h, t='start', game='reflex')
+        send(self.room, a, t='rename', name='Ola')             # not during a game
+        self.assertEqual(self.room.players[1].name, 'Alicja')
+
     def test_avatar_validation_and_forwarding(self):
         h = host(self.room)
         a = join(self.room, 'Ala')

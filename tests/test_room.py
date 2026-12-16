@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from retrohubby.room import HOST_GONE, MAX_PLAYERS, clean_name, new_code
+from retrohubby.room import BETWEEN, HOST_GONE, clean_name, new_code
 from tests.helpers import FakeConn, host, join, make_room, send
 
 
@@ -41,7 +41,7 @@ class RoomTest(unittest.TestCase):
         join(self.room, 'Ala')
         same = join(self.room, 'ALA')
         self.assertEqual(same.last('error')['code'], 'name_taken')
-        for i in range(MAX_PLAYERS - 1):
+        for i in range(self.room.max_players - 1):
             join(self.room, 'P%d' % i)
         full = join(self.room, 'Late')
         self.assertEqual(full.last('error')['code'], 'full')
@@ -113,7 +113,7 @@ class RoomTest(unittest.TestCase):
     def test_settings_and_kick(self):
         h = host(self.room)
         send(self.room, h, t='settings', values={'lang': 'pl', 'rounds': 8, 'sound': False, 'evil': 1})
-        self.assertEqual(self.room.settings.data, {'lang': 'pl', 'rounds': 8, 'sound': False})
+        self.assertEqual(self.room.settings.data, {'lang': 'pl', 'rounds': 8, 'sound': False, 'max_players': 8})
         a = join(self.room, 'Ala')
         self.assertEqual(a.last()['lang'], 'pl')
         send(self.room, a, t='settings', values={'lang': 'en'})   # ignored from a phone

@@ -17,8 +17,10 @@ from .clock import Scheduler
 from .games import GAMES
 
 CODE_LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'   # no vowels: no accidental words, no O/0 or I/1
-COLORS = ('#ff2a3d', '#ffb020', '#22c55e', '#38bdf8', '#a78bfa', '#f472b6', '#facc15', '#2dd4bf')
-MAX_PLAYERS = 8
+COLORS = ('#ff2a3d', '#ffb020', '#22c55e', '#38bdf8', '#a78bfa', '#f472b6', '#facc15', '#2dd4bf',
+          '#fb923c', '#84cc16', '#e879f9', '#60a5fa', '#f5f5f6', '#c084fc', '#fda4af', '#14b8a6')
+MARATHON = 'marathon'  # every game in a row, one score, results at the end
+BETWEEN = 8.0          # seconds of "next game" screen in a marathon
 MIN_PLAYERS = 2
 NAME_MAX = 16
 AVATAR_PREFIX = 'data:image/png;base64,'
@@ -71,7 +73,10 @@ class Room:
         self.hosts = set()
         self.conns = {}            # phone connection -> player id
         self.next_id = 1
-        self.phase = 'lobby'       # lobby | game | results
+        self.phase = 'lobby'       # lobby | game | between | results
+        self.marathon = None       # {'queue': [game ids], 'index': i, 'roster': [ids], 'totals': {id: points}}
+        self.between_until = 0.0
+        self.cancel_between = None
         self.game = None
         self.final = []
         self.decks = {}            # game content drawn without repeats for the whole evening
@@ -114,7 +119,7 @@ class Room:
             pid = self.conns.pop(conn, None)
             if pid is not None and pid in self.players and self.players[pid].conn is conn:
                 self.players[pid].conn = None
-                if self.game:
+                if self.game and self.phase == 'game':
                     self.game.player_left(pid)
             self.push()
 
@@ -158,18 +163,60 @@ class Room:
         elif kind == 'quit':
             self.close()
 
+    @property
+    def max_players(self) -> int:
+        return self.settings['max_players']
+
     def start(self, game_id):
-        if self.phase == 'game' or game_id not in GAMES:
+        if self.phase in ('game', 'between'):
             return
         ids = [p.id for p in self.players.values() if p.ready and p.connected]
-        if len(ids) < max(MIN_PLAYERS, GAMES[game_id].min_players):
+        if game_id == MARATHON:
+            queue = [g.id for g in GAMES.values() if len(ids) >= max(MIN_PLAYERS, g.min_players)]
+            if len(ids) < MIN_PLAYERS or not queue:
+                return
+            self.marathon = {'queue': queue, 'index': 0, 'roster': ids, 'totals': {pid: 0 for pid in ids}}
+        elif game_id not in GAMES or len(ids) < max(MIN_PLAYERS, GAMES[game_id].min_players):
             return
+        else:
+            self.marathon = None
         for p in self.players.values():
             p.score = 0
         self.final = []
+        self.launch(self.marathon['queue'][0] if self.marathon else game_id, ids)
+
+    def launch(self, game_id, ids):
         self.phase = 'game'
         self.game = GAMES[game_id](self, ids, self.settings['rounds'], self.rng)
         self.game.begin()
+
+    def marathon_ids(self) -> list:
+        return [pid for pid in self.marathon['roster'] if pid in self.players and self.players[pid].connected]
+
+    def next_in_marathon(self):
+        """After the "next game" screen: the next game that still has enough players, or the results."""
+        with self.lock:
+            self.cancel_between = None
+            if self.phase != 'between' or not self.marathon:
+                return
+            ids = self.marathon_ids()
+            m = self.marathon
+            while m['index'] < len(m['queue']) and len(ids) < max(MIN_PLAYERS, GAMES[m['queue'][m['index']]].min_players):
+                m['index'] += 1   # someone left: skip a game that now has too few players
+            if m['index'] >= len(m['queue']):
+                self.finish_marathon()
+            else:
+                self.launch(m['queue'][m['index']], ids)
+            self.push()
+
+    def finish_marathon(self):
+        totals = self.marathon['totals']
+        order = sorted(totals, key=lambda pid: -totals[pid])
+        place = {}
+        for i, pid in enumerate(order):
+            place[pid] = place[order[i - 1]] if i and totals[pid] == totals[order[i - 1]] else i + 1
+        self.game = None
+        self.end_game([{'id': pid, 'score': totals[pid], 'place': place[pid]} for pid in order if pid in self.players])
 
     def deck(self, name: str):
         from .content import Deck, load
@@ -179,6 +226,22 @@ class Room:
 
     def finish(self, standings: list):
         """Called by the game when its last round is over."""
+        if self.marathon:
+            m = self.marathon
+            for row in standings:
+                if row['id'] in m['totals']:
+                    m['totals'][row['id']] += row['score']
+            m['index'] += 1
+            if m['index'] < len(m['queue']):
+                self.phase = 'between'
+                self.between_until = self.clock.now() + BETWEEN
+                self.cancel_between = self.clock.later(BETWEEN, self.next_in_marathon)
+                return
+            self.finish_marathon()
+            return
+        self.end_game(standings)
+
+    def end_game(self, standings: list):
         self.phase = 'results'
         for row in standings:
             p = self.players.get(row['id'])
@@ -193,6 +256,10 @@ class Room:
     def to_lobby(self):
         if self.game:
             self.game.stop()
+        if self.cancel_between:
+            self.cancel_between()
+            self.cancel_between = None
+        self.marathon = None
         self.game = None
         self.phase = 'lobby'
         self.final = []
@@ -205,7 +272,7 @@ class Room:
             p.conn.send(json.dumps({'t': 'bye', 'reason': reason}))
             self.conns.pop(p.conn, None)
             p.conn.close()
-        if self.game and pid in self.game.players:
+        if self.game and self.phase == 'game' and pid in self.game.players:
             self.game.player_left(pid)
         for conn in self.hosts:
             conn.send(json.dumps({'t': 'avatar', 'id': pid, 'data': None}))
@@ -226,7 +293,7 @@ class Room:
             if any(p.name.casefold() == name.casefold() for p in self.players.values()):
                 conn.send(json.dumps({'t': 'error', 'code': 'name_taken'}))
                 return
-            if len(self.players) >= MAX_PLAYERS:
+            if len(self.players) >= self.max_players:
                 conn.send(json.dumps({'t': 'error', 'code': 'full'}))
                 return
             used = {p.color for p in self.players.values()}
@@ -249,7 +316,7 @@ class Room:
         p = self.players.get(pid)
         if not p:
             return
-        if kind == 'ready' and self.phase != 'game':
+        if kind == 'ready' and self.phase not in ('game', 'between'):
             p.ready = bool(msg.get('value'))
             if self.phase == 'results' and p.ready and all(
                     q.ready for q in self.players.values() if q.connected):
@@ -270,13 +337,25 @@ class Room:
         return {'t': 'state', 'role': 'host', 'room': self.code, 'url': self.url, 'version': __version__,
                 'addresses': self.addresses, 'notice': self.notice,
                 'lang': self.settings['lang'], 'settings': dict(self.settings.data),
-                'phase': self.phase, 'min': MIN_PLAYERS, 'max': MAX_PLAYERS,
+                'phase': self.phase, 'min': MIN_PLAYERS, 'max': self.max_players,
                 'game_id': self.game.id if self.game else None,
+                'marathon': self.marathon_view(),
                 'games': [{'id': g.id, 'title': g.title, 'min': max(MIN_PLAYERS, g.min_players)}
                           for g in GAMES.values()],
                 'players': [p.public() for p in self.players.values()],
                 'game': self.game.host_view() if self.game and self.phase == 'game' else None,
                 'final': self.final}
+
+    def marathon_view(self):
+        m = self.marathon
+        if not m:
+            return None
+        view = {'index': min(m['index'], len(m['queue']) - 1) + 1, 'count': len(m['queue']), 'queue': m['queue'],
+                'next': m['queue'][m['index']] if m['index'] < len(m['queue']) else None}
+        view['title'] = GAMES[view['next']].title if view['next'] else ''
+        if self.phase == 'between':
+            view['ends_in'] = max(0.0, round(self.between_until - self.clock.now(), 2))
+        return view
 
     def phone_state(self, p: Player) -> dict:
         playing = bool(self.game and self.phase == 'game' and p.id in self.game.players)
@@ -285,7 +364,7 @@ class Room:
                 'phase': self.phase, 'me': p.public(), 'playing': playing,
                 'game_id': self.game.id if self.game else None,
                 'game': self.game.phone_view(p.id) if playing else None,
-                'final': mine, 'players': len(self.final)}
+                'final': mine, 'players': len(self.final), 'marathon': self.marathon_view()}
 
     def push(self):
         with self.lock:

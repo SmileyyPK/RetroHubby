@@ -77,12 +77,16 @@ class MarathonTest(unittest.TestCase):
         self.assertEqual((m['index'], m['count']), (1, len(GAMES)))
         seen = [room.game.id]
         totals = {pid: 0 for pid in room.players}
+        original = room.finish
+
+        def finish(standings):                          # add up what every game reports
+            for row in standings:
+                totals[row['id']] += row['score']
+            original(standings)
+        room.finish = finish
         for k in range(1, len(GAMES)):
             for pid in room.game.players:
-                room.game.score[pid] += 10 * pid      # pretend points
-            for row in room.game.standings():
-                totals[row['id']] += row['score']
-            room.game.score = dict(room.game.score)
+                room.game.score[pid] += 10 * pid      # some points, different per player
             run_out(room, clock, 'between')
             self.assertIsNone(h.last()['game'])
             self.assertEqual(h.last()['final'], [])             # no results between games
@@ -92,11 +96,8 @@ class MarathonTest(unittest.TestCase):
             clock.advance(BETWEEN)
             self.assertEqual(room.phase, 'game')
             seen.append(room.game.id)
-        for pid in room.game.players:
-            room.game.score[pid] += 10 * pid
-        for row in room.game.standings():
-            totals[row['id']] += row['score']
         run_out(room, clock, 'results')
+        self.assertTrue(any(totals.values()))
         self.assertEqual(seen, list(GAMES))
         final = {row['id']: row['score'] for row in room.final}
         self.assertEqual(final, totals)

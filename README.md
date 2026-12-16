@@ -38,7 +38,7 @@
 |---|---|
 | **Computer / TV** | Start RetroHubby. The lobby shows a big QR code, the room code and who has joined. |
 | **Phone** | Scan the QR code, type a nickname, doodle an avatar, tap **I'm ready**. |
-| **Computer** | Pick a game and press **Start game** once enough players are ready (2–3 minimum, up to 8). |
+| **Computer** | Pick a game and press **Start game** once enough players are ready (2–3 minimum, up to 16). |
 | **Big screen** | Shows the whole game: challenges, countdowns, round results, podium and tonight's totals. |
 | **Phone** | Shows only your private stuff: the tap zone, your result, your place, **Play again**. |
 
@@ -69,6 +69,8 @@ in English by default; Polish is one click away in Settings, and every phone fol
 | 🎨 | **Doodled avatars** | Each player draws an avatar on the phone; it appears in the lobby, during the game and on the podium. |
 | 🔁 | **Rejoin without losing anything** | Lock the phone, refresh, lose Wi-Fi for a moment: the phone comes back as the same player with the same score. |
 | ⏱️ | **Fair timing** | Reaction times are measured on the phone itself, from the moment it shows the signal to the tap, so a slower Wi-Fi link costs no points. |
+| 🏁 | **Marathon** | Tick **All games in a row**: every game one after another with one shared score, and the podium only at the very end. |
+| 👥 | **Up to 16 players** | Lobby size 8, 10, 12, 14 or 16 in Settings; the screens switch to a compact layout for big groups. |
 | 🏆 | **Round results, podium, tonight** | Points after every round, a podium after every game and a running total for the whole evening. |
 | 🔊 | **Retro sound** | Short 8-bit beeps on the big screen; can be turned off. |
 | 🌍 | **English and Polish** | Interface, rules and messages in both languages. Game names stay in English. |
@@ -78,11 +80,14 @@ in English by default; Polish is one click away in Settings, and every phone fol
 
 | Game | Type | Players | How it works |
 |---|---|---|---|
-| **Reflex Rush** | skill | 2–8 | Lightning challenges, one per round, shuffled so you never get the same one twice in a row. |
-| **Ballpark** | trivia | 2–8 | A number question nobody knows exactly ("How tall is Mount Everest?"). Everyone types a guess, then bets on the guess they think is closest. |
-| **Who Said It?** | social | 3–8 | Everyone answers a question about themselves. The answers appear one by one and the others vote on who wrote each. |
-| **PanicRoom** | co-op | 2–8 | Escape a locked room together. The big screen shows the lock panel; the rules that say which button opens it are split across the phones. |
-| **Sketch Relay** | drawing | 3–8 | Draw a secret word, guess the drawing you are passed, draw that guess… then watch every chain replayed on the big screen. |
+| **Reflex Rush** | skill | 2–16 | Lightning challenges, one per round, shuffled so you never get the same one twice in a row. |
+| **Ballpark** | trivia | 2–16 | A number question nobody knows exactly ("How tall is Mount Everest?"). Everyone types a guess, then bets on the guess they think is closest. |
+| **Who Said It?** | social | 3–16 | Everyone answers a question about themselves. The answers appear one by one and the others vote on who wrote each. |
+| **PanicRoom** | co-op | 2–16 | Escape a locked room together. The big screen shows the lock panel; the rules that say which button opens it are split across the phones. |
+| **Sketch Relay** | drawing | 3–16 | Draw a secret word, guess the drawing you are passed, draw that guess… then watch every chain replayed on the big screen. |
+| **Odd One Out** | deduction | 3–16 | Everyone answers the same question, except one player who got a slightly different one. Find who does not fit. |
+| **Junk Auction** | bluff | 2–16 | Live bidding on absurd items. Only the appraiser knows the real value, and earns a fee when someone overpays. |
+| **Zoom Out** | photos | 3–16 | One player photographs something nearby; the big screen zooms out from a tiny close-up while everyone guesses. |
 
 ### Reflex Rush
 
@@ -146,7 +151,44 @@ the same time and never come back to their starter. Then the big screen replays 
 Chains have 2 steps with 3 players, 4 with 4–5 players and 6 with 6 or more. One relay for the 3 or 5 rounds
 setting, two for 8. 40 words in English and Polish.
 
-More games are planned (bluffing, music and more).
+### Odd One Out
+
+| Step | On the phone | Points |
+|---|---|---|
+| Answer | Answer your question (40 s). Nobody is told whether theirs is the odd one. | |
+| Vote | The big screen shows every answer and the question most of you got. Talk, then vote (30 s). | +500 for finding the odd one |
+| Reveal | The odd one and their question. | Odd one: +200 per player fooled, +500 if not the most voted |
+
+Everyone gets to be the odd one before anyone is twice. 30 question pairs in English and Polish.
+
+### Junk Auction
+
+Every player starts with 1000 coins. Each round one absurd item goes under the hammer with a wide
+price range on the big screen. One player, the appraiser (a different one each round), sees the real
+value on their phone. Bid live with +10, +50 or +100; every raise keeps the auction open for at least
+5 more seconds (15 s minimum). The winner pays their bid and gets the item's value. When someone
+else buys, the appraiser earns 20 % of the price, so bluffing the price up pays. Final score: coins
+left + value of everything won. 30 items in English and Polish.
+
+### Zoom Out
+
+| Step | What happens | Points |
+|---|---|---|
+| Shoot | The photographer (everyone in turn) takes a photo with the phone camera and types what it is (60 s). | |
+| Zoom | The big screen starts 9× zoomed in and zooms out over 30 s. Guess as often as you like. | Right guess: up to 900, more the sooner |
+| Reveal | The whole photo, its name and who got it. | Photographer: +150 per player who got it |
+
+Guesses ignore case, accents and "a/the". The photo is shrunk to about 640 px on the phone, sent only
+to the big screen and kept only in memory.
+
+### Marathon
+
+Tick **All games in a row** under the game cards, then **Start game**. Every game the group is big
+enough for is played in lobby order, with a short "next game" screen in between. Points from all
+games add up to one score; the podium comes only after the last game. If players leave and a game
+no longer has enough of them, it is skipped.
+
+More games are planned (map, music and more).
 
 <p align="center">
   <img src="assets/screenshots/host-ballpark.jpg" width="49%" alt="Ballpark: bet on the closest guess">
@@ -155,6 +197,17 @@ More games are planned (bluffing, music and more).
 <p align="center">
   <img src="assets/screenshots/host-panic.jpg" width="49%" alt="PanicRoom: the lock panel">
   <img src="assets/screenshots/host-sketch.jpg" width="49%" alt="Sketch Relay: a chain is replayed">
+</p>
+<p align="center">
+  <img src="assets/screenshots/host-oddone.jpg" width="49%" alt="Odd One Out: the odd one is revealed">
+  <img src="assets/screenshots/host-auction.jpg" width="49%" alt="Junk Auction: live bidding">
+</p>
+<p align="center">
+  <img src="assets/screenshots/host-zoom.jpg" width="49%" alt="Zoom Out: the whole photo is revealed">
+  <img src="assets/screenshots/host-marathon.jpg" width="49%" alt="Marathon: the next game screen">
+</p>
+<p align="center">
+  <img src="assets/screenshots/host-lobby-16.jpg" width="49%" alt="Lobby with 16 players">
 </p>
 <p align="center">
   <img src="assets/screenshots/host-round.jpg" width="49%" alt="Round results on the big screen">
@@ -206,6 +259,7 @@ Open **Settings** in the top-right corner of the host screen.
 |---|---|---|
 | Language | English, Polski | English |
 | Rounds | 3, 5, 8 (Who Said It?: 2, 3, 4 prompts; Sketch Relay: 1, 1, 2 relays) | 5 |
+| Lobby size | 8, 10, 12, 14, 16 players | 8 |
 | Sound | On, Off | On |
 
 Settings are saved in `~/.retrohubby/settings.json` (Windows: `%USERPROFILE%\.retrohubby`).
@@ -223,7 +277,7 @@ Command line (also used by [SmileyyHub](https://github.com/SmileyyPK/SmileyyHub)
 ## Privacy and security
 
 - Everything stays on your local network. No accounts, no analytics, no internet connection.
-- Nicknames and avatars live only in the app's memory and disappear when it closes. The phone keeps
+- Nicknames, avatars and Zoom Out photos live only in the app's memory and disappear when it closes. The phone keeps
   its nickname, doodle and a rejoin token in its own browser storage.
 - The host screen only opens on the computer itself (`127.0.0.1`) and needs a secret token, so a phone
   cannot start, stop or change anything. Web sockets from other websites are refused.
@@ -271,7 +325,7 @@ retrohubby/
   __main__.py      start-up, Hub contract (--settings, --language), single instance
   server.py        HTTP + WebSocket server (standard library), static files, origin checks
   ws.py            minimal RFC 6455 framing: masking, fragments, ping/pong, size limit
-  room.py          players, rejoin tokens, host commands, state pushed to every screen
+  room.py          players, rejoin tokens, host commands, marathon, state pushed to every screen
   clock.py         real and manual timers (tests run games without waiting)
   settings.py      ~/.retrohubby/settings.json
   games/
@@ -281,6 +335,9 @@ retrohubby/
     whosaid.py     Who Said It?
     panic.py       PanicRoom: panel, rules and their EN/PL text
     sketch.py      Sketch Relay
+    oddone.py      Odd One Out
+    auction.py     Junk Auction
+    zoom.py        Zoom Out
   content/         questions and prompts (EN/PL), kept out of web/ so answers never reach phones early
   web/
     host.html/js/css   big screen: lobby with QR and game picker, results, settings

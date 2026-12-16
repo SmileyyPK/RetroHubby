@@ -87,6 +87,7 @@ in English by default; Polish is one click away in Settings, and every phone fol
 | **Sketch Relay** | drawing | 3–16 | Draw a secret word, guess the drawing you are passed, draw that guess… then watch every chain replayed on the big screen. |
 | **Odd One Out** | deduction | 3–16 | Everyone answers the same question, except one player who got a slightly different one. Find who does not fit. |
 | **Junk Auction** | bluff | 2–16 | Live bidding on absurd items. Only the appraiser knows the real value, and earns a fee when someone overpays. |
+| **Retrollion** | words | 2–16 | Name a right answer in a category that nobody else would think of. The rarer it is, the deeper you dive. |
 | **Zoom Out** | photos | 3–16 | One player photographs something nearby; the big screen zooms out from a tiny close-up while everyone guesses. |
 
 ### Reflex Rush
@@ -180,6 +181,27 @@ left + value of everything won. 30 items in English and Polish.
 
 Guesses ignore case, accents and "a/the". The photo is shrunk to about 640 px on the phone, sent only
 to the big screen and kept only in memory.
+
+### Retrollion
+
+7 categories ("Name a sea animal", "Name a chemical element"…), 25 seconds each. Type any right
+answer on your phone; it is checked against a built-in list in English and Polish (case, accents,
+"a/the" and a plural "s" do not matter). An answer that is not on the list is refused and you can
+try another until time runs out. Every listed answer has a rarity:
+
+| Rarity | Points | Depth |
+|---|---|---|
+| Plankton (the most obvious) | 0 | 0 m |
+| Common | 10 | 100 m |
+| Uncommon | 30 | 300 m |
+| Rare | 60 | 600 m |
+| Legendary | 85 | 850 m |
+| One in a Retrollion | 100 | 1000 m |
+
+1 point is 10 metres, so a perfect dive reaches 7000 m; your depth is your score. Party twist: when
+two or more players give the same answer, it drops one rarity. The big screen shows a pixel ocean
+with every diver at their depth, and after each category a few of the rarest answers nobody found.
+21 categories and 837 answers, all offline: no AI or internet is used to check answers.
 
 ### Marathon
 
@@ -338,6 +360,7 @@ retrohubby/
     oddone.py      Odd One Out
     auction.py     Junk Auction
     zoom.py        Zoom Out
+    retrollion.py  Retrollion: answer lookup, rarity and depth
   content/         questions and prompts (EN/PL), kept out of web/ so answers never reach phones early
   web/
     host.html/js/css   big screen: lobby with QR and game picker, results, settings

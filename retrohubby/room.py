@@ -1,0 +1,288 @@
+"""One party room: players, the host screen and the running game.
+
+Every message from a socket goes through Room.handle() under one lock; after each
+change the room pushes a fresh state to the host screen and to every phone.
+A connection is any object with send(text) -> bool and close().
+"""
+from __future__ import annotations
+
+import hmac
+import json
+import random
+import secrets
+import threading
+
+from .clock import Scheduler
+from .games import GAMES
+
+CODE_LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'   # no vowels: no accidental words, no O/0 or I/1
+COLORS = ('#ff2a3d', '#ffb020', '#22c55e', '#38bdf8', '#a78bfa', '#f472b6', '#facc15', '#2dd4bf')
+MAX_PLAYERS = 8
+MIN_PLAYERS = 2
+NAME_MAX = 16
+AVATAR_PREFIX = 'data:image/png;base64,'
+AVATAR_MAX = 80_000
+HOST_GONE = 90.0       # quit when the host screen has been closed this long
+
+
+def new_code(rng=secrets) -> str:
+    return ''.join(rng.choice(CODE_LETTERS) for _ in range(4))
+
+
+def clean_name(value) -> str:
+    if not isinstance(value, str):
+        return ''
+    name = ' '.join(''.join(ch if ch.isprintable() else ' ' for ch in value).split())
+    return name[:NAME_MAX]
+
+
+class Player:
+    def __init__(self, pid: int, name: str, color: str):
+        self.id = pid
+        self.token = secrets.token_urlsafe(16)
+        self.name = name
+        self.color = color
+        self.avatar = None
+        self.ready = False
+        self.score = 0       # this game
+        self.evening = 0     # every game since the app started
+        self.conn = None
+
+    @property
+    def connected(self) -> bool:
+        return self.conn is not None
+
+    def public(self) -> dict:
+        return {'id': self.id, 'name': self.name, 'color': self.color, 'ready': self.ready,
+                'score': self.score, 'evening': self.evening, 'connected': self.connected,
+                'avatar': self.avatar is not None}
+
+
+class Room:
+    def __init__(self, settings, clock=None, rng: random.Random | None = None, code: str | None = None):
+        self.lock = threading.RLock()
+        self.settings = settings
+        self.clock = clock or Scheduler()
+        self.rng = rng or random.Random()
+        self.code = code or new_code()
+        self.host_token = secrets.token_urlsafe(18)
+        self.players: dict[int, Player] = {}
+        self.hosts = set()
+        self.conns = {}            # phone connection -> player id
+        self.next_id = 1
+        self.phase = 'lobby'       # lobby | game | results
+        self.game = None
+        self.final = []
+        self.url = ''              # address phones open; set by the server
+        self.addresses = []
+        self.notice = ''           # e.g. 'no_network'
+        self.closed = threading.Event()
+        self.host_left = None
+        self.cancel_quit = None
+
+    # --- entry points used by the server -------------------------------------
+    def handle(self, conn, text: str, loopback: bool = False):
+        try:
+            msg = json.loads(text)
+        except ValueError:
+            return
+        if not isinstance(msg, dict) or not isinstance(msg.get('t'), str):
+            return
+        with self.lock:
+            kind = msg['t']
+            if kind == 'host':
+                self.host_hello(conn, msg, loopback)
+            elif conn in self.hosts:
+                self.host_command(conn, kind, msg)
+            elif kind == 'join':
+                self.join(conn, msg)
+            elif conn in self.conns:
+                self.player_command(self.conns[conn], kind, msg)
+            else:
+                return
+            self.push()
+
+    def disconnect(self, conn):
+        with self.lock:
+            if conn in self.hosts:
+                self.hosts.discard(conn)
+                if not self.hosts:
+                    self.host_left = self.clock.now()
+                    self.cancel_quit = self.clock.later(HOST_GONE, self.quit_if_alone)
+            pid = self.conns.pop(conn, None)
+            if pid is not None and pid in self.players and self.players[pid].conn is conn:
+                self.players[pid].conn = None
+                if self.game:
+                    self.game.player_left(pid)
+            self.push()
+
+    def quit_if_alone(self):
+        with self.lock:
+            if not self.hosts:
+                self.close()
+
+    def close(self):
+        with self.lock:
+            if self.game:
+                self.game.stop()
+            for conn in list(self.hosts) + list(self.conns):
+                conn.close()
+            self.closed.set()
+
+    # --- host screen -----------------------------------------------------------
+    def host_hello(self, conn, msg, loopback):
+        token = msg.get('token')
+        if not loopback or not isinstance(token, str) or not hmac.compare_digest(token, self.host_token):
+            conn.send(json.dumps({'t': 'error', 'code': 'auth'}))
+            conn.close()
+            return
+        self.hosts.add(conn)
+        if self.cancel_quit:
+            self.cancel_quit()
+            self.cancel_quit = None
+        for p in self.players.values():
+            if p.avatar:
+                conn.send(json.dumps({'t': 'avatar', 'id': p.id, 'data': p.avatar}))
+
+    def host_command(self, conn, kind, msg):
+        if kind == 'start':
+            self.start(msg.get('game', 'reflex'))
+        elif kind == 'settings' and isinstance(msg.get('values'), dict):
+            self.settings.update(msg['values'])
+        elif kind == 'kick':
+            self.remove(msg.get('id'), 'kicked')
+        elif kind == 'lobby':
+            self.to_lobby()
+        elif kind == 'quit':
+            self.close()
+
+    def start(self, game_id):
+        if self.phase == 'game' or game_id not in GAMES:
+            return
+        ids = [p.id for p in self.players.values() if p.ready and p.connected]
+        if len(ids) < max(MIN_PLAYERS, GAMES[game_id].min_players):
+            return
+        for p in self.players.values():
+            p.score = 0
+        self.final = []
+        self.phase = 'game'
+        self.game = GAMES[game_id](self, ids, self.settings['rounds'], self.rng)
+        self.game.begin()
+
+    def finish(self, standings: list):
+        """Called by the game when its last round is over."""
+        self.phase = 'results'
+        for row in standings:
+            p = self.players.get(row['id'])
+            if p:
+                p.score = row['score']
+                p.evening += row['score']
+                row['evening'] = p.evening
+        self.final = standings
+        for p in self.players.values():
+            p.ready = False
+
+    def to_lobby(self):
+        if self.game:
+            self.game.stop()
+        self.game = None
+        self.phase = 'lobby'
+        self.final = []
+
+    def remove(self, pid, reason):
+        p = self.players.pop(pid, None) if isinstance(pid, int) else None
+        if not p:
+            return
+        if p.conn:
+            p.conn.send(json.dumps({'t': 'bye', 'reason': reason}))
+            self.conns.pop(p.conn, None)
+            p.conn.close()
+        if self.game and pid in self.game.players:
+            self.game.player_left(pid)
+        for conn in self.hosts:
+            conn.send(json.dumps({'t': 'avatar', 'id': pid, 'data': None}))
+
+    # --- phones -----------------------------------------------------------------
+    def join(self, conn, msg):
+        if str(msg.get('room', '')).strip().upper() != self.code:
+            conn.send(json.dumps({'t': 'error', 'code': 'room'}))
+            return
+        token = msg.get('token')
+        player = next((p for p in self.players.values()
+                       if isinstance(token, str) and hmac.compare_digest(p.token, token)), None)
+        if player is None:
+            name = clean_name(msg.get('name'))
+            if not name:
+                conn.send(json.dumps({'t': 'error', 'code': 'name'}))
+                return
+            if any(p.name.casefold() == name.casefold() for p in self.players.values()):
+                conn.send(json.dumps({'t': 'error', 'code': 'name_taken'}))
+                return
+            if len(self.players) >= MAX_PLAYERS:
+                conn.send(json.dumps({'t': 'error', 'code': 'full'}))
+                return
+            used = {p.color for p in self.players.values()}
+            color = next((c for c in COLORS if c not in used), COLORS[0])
+            player = Player(self.next_id, name, color)
+            self.next_id += 1
+            self.players[player.id] = player
+        elif player.conn and player.conn is not conn:
+            # The same phone came back on a new socket (sleep, refresh): drop the old one.
+            old = player.conn
+            self.conns.pop(old, None)
+            old.send(json.dumps({'t': 'bye', 'reason': 'replaced'}))
+            old.close()
+        player.conn = conn
+        self.conns[conn] = player.id
+        conn.send(json.dumps({'t': 'welcome', 'id': player.id, 'token': player.token,
+                              'room': self.code, 'name': player.name}))
+
+    def player_command(self, pid, kind, msg):
+        p = self.players.get(pid)
+        if not p:
+            return
+        if kind == 'ready' and self.phase != 'game':
+            p.ready = bool(msg.get('value'))
+            if self.phase == 'results' and p.ready and all(
+                    q.ready for q in self.players.values() if q.connected):
+                self.to_lobby()   # everyone pressed "Play again"
+        elif kind == 'avatar':
+            data = msg.get('data')
+            if isinstance(data, str) and data.startswith(AVATAR_PREFIX) and len(data) <= AVATAR_MAX:
+                p.avatar = data
+                for conn in self.hosts:
+                    conn.send(json.dumps({'t': 'avatar', 'id': pid, 'data': data}))
+        elif kind == 'input' and self.phase == 'game' and self.game:
+            self.game.input(pid, msg)
+        elif kind == 'leave':
+            self.remove(pid, 'left')
+
+    # --- state ------------------------------------------------------------------
+    def host_state(self) -> dict:
+        return {'t': 'state', 'role': 'host', 'room': self.code, 'url': self.url,
+                'addresses': self.addresses, 'notice': self.notice,
+                'lang': self.settings['lang'], 'settings': dict(self.settings.data),
+                'phase': self.phase, 'min': MIN_PLAYERS, 'max': MAX_PLAYERS,
+                'game_id': self.game.id if self.game else None,
+                'players': [p.public() for p in self.players.values()],
+                'game': self.game.host_view() if self.game and self.phase == 'game' else None,
+                'final': self.final}
+
+    def phone_state(self, p: Player) -> dict:
+        playing = bool(self.game and self.phase == 'game' and p.id in self.game.players)
+        mine = next((row for row in self.final if row['id'] == p.id), None)
+        return {'t': 'state', 'role': 'phone', 'room': self.code, 'lang': self.settings['lang'],
+                'phase': self.phase, 'me': p.public(), 'playing': playing,
+                'game_id': self.game.id if self.game else None,
+                'game': self.game.phone_view(p.id) if playing else None,
+                'final': mine, 'players': len(self.final)}
+
+    def push(self):
+        with self.lock:
+            host = json.dumps(self.host_state())
+            for conn in list(self.hosts):
+                if not conn.send(host):
+                    self.hosts.discard(conn)
+            for p in list(self.players.values()):
+                if p.conn:
+                    p.conn.send(json.dumps(self.phone_state(p)))

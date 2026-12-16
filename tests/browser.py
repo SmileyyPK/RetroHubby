@@ -388,8 +388,45 @@ def play_zoom(room, host, phones, shot, marathon=False):
         finish(room, host, shot, 'zoom')
 
 
+def play_retrollion(room, host, phones, shot, marathon=False):
+    if not marathon:
+        start_game(room, host, 'Retrollion')
+    game, seen, deadline = room.game, set(), time.time() + 200
+    while room.phase == 'game' and room.game is game and time.time() < deadline:
+        with room.lock:
+            step, key, cat = game.step, '%d-%s' % (game.round, game.step), game.category
+        if step == 'answer':
+            first = {}
+            for en, pl, tier in cat['answers']:
+                first.setdefault(tier, en.split('/')[0])
+            wanted = [first[5], first[3], first[3]]          # Leo and Zoe say the same thing
+            for i, page in enumerate(phones):
+                field = page.locator('#rlInput')
+                if field.count():
+                    if i == 0 and 'refused' not in seen:
+                        seen.add('refused')
+                        field.fill('xyzzy')
+                        tap(page.locator('.askform button'))
+                        page.wait_for_selector('.err')
+                        shot(page, 'phone-retrollion-refused')
+                        shot(host, 'host-retrollion-answer')
+                        field = page.locator('#rlInput')
+                    field.fill(wanted[i])
+                    tap(page.locator('.askform button'))
+        elif step == 'reveal' and key not in seen:
+            seen.add(key)
+            time.sleep(1.8)
+            shot(host, 'host-retrollion-reveal')
+            shot(phones[0], 'phone-retrollion-reveal')
+        time.sleep(.12)
+    assert game.score[next(p.id for p in room.players.values() if p.name == NAMES[0])] > 0
+    if not marathon:
+        finish(room, host, shot, 'retrollion')
+
+
 PLAY = {'reflex': play_reflex, 'ballpark': play_ballpark, 'whosaid': play_whosaid, 'panic': play_panic,
-        'sketch': play_sketch, 'oddone': play_oddone, 'auction': play_auction, 'zoom': play_zoom}
+        'sketch': play_sketch, 'oddone': play_oddone, 'auction': play_auction, 'zoom': play_zoom,
+        'retrollion': play_retrollion}
 
 
 def play_marathon(room, host, phones, shot, lang):
@@ -555,7 +592,7 @@ def main(lang='en'):
         play_again(room, host, phones, lang)
         play_sketch(room, host, phones, shot)
         play_again(room, host, phones, lang)
-        for fn in (play_oddone, play_auction, play_zoom):
+        for fn in (play_retrollion, play_oddone, play_auction, play_zoom):
             fn(room, host, phones, shot)
             play_again(room, host, phones, lang)
         play_marathon(room, host, phones, shot, lang)

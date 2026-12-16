@@ -1,3 +1,3 @@
 """RetroHubby: party games on the big screen, phones as controllers."""
-__version__ = '0.3.1'
+__version__ = '0.4.0'
 APP_NAME = 'RetroHubby'

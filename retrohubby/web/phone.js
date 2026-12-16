@@ -81,7 +81,7 @@
 
   // Change the nickname or the doodle without leaving the room (lobby only).
   function profileView() {
-    const name = h('input.namein#nameEdit', {value: S.me.name, maxlength: 16, autocomplete: 'nickname', 'aria-label': t('nickname')});
+    const name = h('input.namein', {id: 'nameEdit', value: S.me.name, maxlength: 16, autocomplete: 'nickname', 'aria-label': t('nickname')});
     const form = h('form.joinform', {onsubmit: e => {
       e.preventDefault();
       const value = name.value.trim();

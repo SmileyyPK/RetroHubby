@@ -35,6 +35,107 @@ def tap(zone):
             raise
 
 
+def play_again(room, host, phones, lang):
+    for page in phones:
+        page.click('text=' + ('Play again' if lang == 'en' else 'Zagraj jeszcze raz'))
+    host.wait_for_selector('.lobby')
+    assert room.phase == 'lobby'
+
+
+def start_game(room, host, title):
+    host.click('.gamecard:has-text("%s")' % title)
+    host.wait_for_selector('.gamecard.on:has-text("%s")' % title)
+    host.click('.start')
+    deadline = time.time() + 5
+    while room.phase != 'game' and time.time() < deadline:
+        time.sleep(.05)
+    assert room.phase == 'game', title
+
+
+def finish(room, host, shot, name):
+    assert room.phase == 'results', '%s did not finish: %s' % (name, room.phase)
+    host.wait_for_selector('.podium')
+    time.sleep(.5)
+    shot(host, 'host-%s-results' % name)
+
+
+def play_ballpark(room, host, phones, shot):
+    start_game(room, host, 'Ballpark')
+    seen, deadline = set(), time.time() + 150
+    while room.phase == 'game' and time.time() < deadline:
+        with room.lock:
+            g = room.game
+            key = '%d-%s' % (g.round, g.step)
+            answer = g.q['a']
+        if g.step == 'answer':
+            for i, page in enumerate(phones):
+                field = page.locator('#bpInput')
+                if field.count():
+                    if key not in seen:
+                        seen.add(key)
+                        page.wait_for_timeout(150)
+                        shot(page, 'phone-ballpark-answer')
+                    field.fill(str(round(answer * (1 + .1 * i) + i)))
+                    tap(page.locator('.askform button'))
+        elif g.step == 'bet':
+            if key not in seen:
+                seen.add(key)
+                time.sleep(.3)
+                shot(host, 'host-ballpark-bet')
+                shot(phones[0], 'phone-ballpark-bet')
+            for i, page in enumerate(phones):
+                choices = page.locator('.choice')
+                if choices.count():
+                    tap(choices.nth(i % choices.count()))
+        elif g.step == 'reveal' and key not in seen:
+            seen.add(key)
+            time.sleep(.4)
+            shot(host, 'host-ballpark-reveal')
+            shot(phones[0], 'phone-ballpark-reveal')
+        time.sleep(.1)
+    finish(room, host, shot, 'ballpark')
+    assert any(row['score'] for row in room.final), room.final
+
+
+ANSWERS = ['Pierogi with extra butter', 'Cold pizza for breakfast', 'Tacos, every single day']
+
+
+def play_whosaid(room, host, phones, shot):
+    start_game(room, host, 'Who Said It?')
+    seen, deadline = set(), time.time() + 150
+    while room.phase == 'game' and time.time() < deadline:
+        with room.lock:
+            g = room.game
+            key = '%d-%s-%d' % (g.round, g.step, g.item)
+        if g.step == 'write':
+            for i, page in enumerate(phones):
+                field = page.locator('#wsInput')
+                if field.count():
+                    if i == 0 and key not in seen:
+                        seen.add(key)
+                        shot(page, 'phone-whosaid-write')
+                    field.fill(ANSWERS[i])
+                    tap(page.locator('.askform button'))
+        elif g.step == 'guess':
+            if key not in seen:
+                seen.add(key)
+                time.sleep(.3)
+                shot(host, 'host-whosaid-guess')
+            for i, page in enumerate(phones):
+                choices = page.locator('.choice')
+                if choices.count():
+                    if i == 1:
+                        shot(page, 'phone-whosaid-guess')
+                    tap(choices.nth(0))
+        elif g.step == 'reveal' and key not in seen:
+            seen.add(key)
+            time.sleep(.4)
+            shot(host, 'host-whosaid-reveal')
+            shot(phones[0], 'phone-whosaid-reveal')
+        time.sleep(.1)
+    finish(room, host, shot, 'whosaid')
+
+
 def main(lang='en'):
     SHOTS.mkdir(parents=True, exist_ok=True)
     settings = Settings(Path(tempfile.mkdtemp()) / 's.json')
@@ -124,10 +225,12 @@ def main(lang='en'):
         assert {p.name: p.evening for p in room.players.values()} == before
         assert len(room.players) == 3
 
-        for page in phones:
-            page.click('text=' + ('Play again' if lang == 'en' else 'Zagraj jeszcze raz'))
-        host.wait_for_selector('.lobby')
-        assert room.phase == 'lobby'
+        play_again(room, host, phones, lang)
+        room.settings.update({'rounds': 3})
+        play_ballpark(room, host, phones, shot)
+        play_again(room, host, phones, lang)
+        play_whosaid(room, host, phones, shot)
+        play_again(room, host, phones, lang)
         assert not errors, errors
         browser.close()
     room.close()

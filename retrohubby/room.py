@@ -290,17 +290,23 @@ class Room:
             if not name:
                 conn.send(json.dumps({'t': 'error', 'code': 'name'}))
                 return
-            if any(p.name.casefold() == name.casefold() for p in self.players.values()):
+            same = next((p for p in self.players.values() if p.name.casefold() == name.casefold()), None)
+            if same and same.connected:
                 conn.send(json.dumps({'t': 'error', 'code': 'name_taken'}))
                 return
-            if len(self.players) >= self.max_players:
+            if same:
+                # A phone that lost its token (new browser, private mode, cleared data) comes back
+                # under the same name: it takes over the offline player, points and all.
+                player = same
+            elif len(self.players) >= self.max_players:
                 conn.send(json.dumps({'t': 'error', 'code': 'full'}))
                 return
-            used = {p.color for p in self.players.values()}
-            color = next((c for c in COLORS if c not in used), COLORS[0])
-            player = Player(self.next_id, name, color)
-            self.next_id += 1
-            self.players[player.id] = player
+            else:
+                used = {p.color for p in self.players.values()}
+                color = next((c for c in COLORS if c not in used), COLORS[0])
+                player = Player(self.next_id, name, color)
+                self.next_id += 1
+                self.players[player.id] = player
         elif player.conn and player.conn is not conn:
             # The same phone came back on a new socket (sleep, refresh): drop the old one.
             old = player.conn

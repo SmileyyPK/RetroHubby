@@ -71,6 +71,23 @@ class RoomTest(unittest.TestCase):
         self.assertEqual(again.last('bye')['reason'], 'replaced')
         self.assertTrue(third.last()['me']['connected'])
 
+    def test_lost_token_takes_over_offline_player_by_name(self):
+        a = join(self.room, 'Ala')
+        pid = a.last('welcome')['id']
+        self.room.players[pid].evening = 900
+        for i in range(self.room.max_players - 1):
+            join(self.room, 'P%d' % i)
+        self.room.disconnect(a)
+        # A new browser without the token: same name, even in a full room, gets the old player back.
+        back = join(self.room, ' ala ')
+        welcome = back.last('welcome')
+        self.assertEqual(welcome['id'], pid)
+        self.assertEqual(welcome['name'], 'Ala')
+        self.assertEqual(back.last()['me']['evening'], 900)
+        self.assertEqual(len(self.room.players), self.room.max_players)
+        # While that player is connected the name stays taken.
+        self.assertEqual(join(self.room, 'ALA').last('error')['code'], 'name_taken')
+
     def test_avatar_validation_and_forwarding(self):
         h = host(self.room)
         a = join(self.room, 'Ala')

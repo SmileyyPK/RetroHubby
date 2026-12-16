@@ -184,6 +184,19 @@
       h('p.dim', null, withCount('starts_in')));
   }
 
+  // Titles from the games: who was fastest, closest, sneakiest… (ties share one).
+  function awards() {
+    if (!S.awards || !S.awards.length) return null;
+    return h('div.awards', null,
+      h('h2.small.muted', null, t('awards')),
+      h('div.awardgrid', null, S.awards.map(a => h('div.award', null,
+        h('div.faces', null, a.ids.slice(0, 3).map(id => av(player(id), 34))),
+        h('div', null,
+          h('b.pixel', null, t('aw_' + a.key)),
+          h('span', null, a.ids.map(id => player(id).name).join(', ')),
+          h('span.dim.small.mono', null, (S.marathon ? titleOf(a.game) + ' · ' : '') + t('aw_' + a.key + '_v', {v: RH.num(a.value)})))))));
+  }
+
   function results() {
     const rows = S.final.map(r => ({...r, p: player(r.id)}));
     const podium = [rows[1], rows[0], rows[2]].filter(Boolean);
@@ -195,7 +208,8 @@
         h('div.podium', null, podium.map(r => h('div.step.p' + r.place, null,
           av(r.p, r.place === 1 ? 120 : 88), h('b', null, r.p.name), h('span.pixel.score', null, String(r.score)),
           h('div.block.pixel', null, '#' + r.place)))),
-        rows.length > 3 ? h('ol.rest', {start: 4}, rows.slice(3).map(r => h('li', null, h('span', null, r.p.name), h('b.pixel', null, String(r.score))))) : null),
+        rows.length > 3 ? h('ol.rest', {start: 4}, rows.slice(3).map(r => h('li', null, h('span', null, r.p.name), h('b.pixel', null, String(r.score))))) : null,
+        awards()),
       h('div.panel.tonight', null,
         h('h2', null, t('tonight')),
         h('ol', null, evening.map(p => h('li', null, av(p, 36), h('span', null, p.name), h('b.pixel', null, String(p.evening))))),

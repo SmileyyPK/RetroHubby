@@ -147,6 +147,15 @@ section { height: 100%; }
 .podium .score { font-size: 1.3em; }
 .rest { align-self: stretch; margin: 1.2em 0 0; padding: 0; list-style: none; counter-reset: r 3; }
 .rest li { display: flex; justify-content: space-between; padding: .4em .8em; border-bottom: 1px solid var(--line); }
+.awards { align-self: stretch; margin-top: 1.2em; }
+.awards h2 { margin: 0 0 .5em; text-transform: uppercase; letter-spacing: .08em; }
+.awardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15em, 1fr)); gap: .5em; }
+.award { display: flex; align-items: center; gap: .7em; padding: .5em .7em; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
+.award > div:last-child { display: flex; flex-direction: column; min-width: 0; }
+.award b { color: var(--red); font-weight: 400; font-size: .9em; }
+.award span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.award .faces { display: flex; }
+.award .faces .avatar + .avatar { margin-left: -12px; }
 .tonight { padding: 1.6em; display: flex; flex-direction: column; gap: .6em; overflow: auto; }
 .tonight h2 { margin: 0; }
 .tonight ol { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .5em; }

@@ -166,6 +166,8 @@
         f ? h('h1.pixel.place', null, '#' + f.place) : null,
         f ? h('p.big', null, t('you_placed', {n: f.place})) : null,
         f ? h('p.muted', null, t('your_total', {n: f.score})) : null,
+        (S.awards || []).map(a => h('div.myaward.pop', null, h('span.muted.small', null, t('your_award')),
+          h('b.pixel', null, t('aw_' + a.key)), h('span.dim.mono', null, t('aw_' + a.key + '_v', {v: RH.num(a.value)})))),
         S.me.ready ? h('p.muted.pulse', null, t('waiting_host'))
           : h('button.btn.primary.big', {onclick: () => sock.send({t: 'ready', value: true})}, t('play_again'))),
       h('button.btn.ghost.small.leave', {onclick: leave}, t('leave')));
@@ -200,7 +202,7 @@
     const g = S && S.game ? Object.assign({}, S.game, {ends_in: 0}) : null;
     const m = module();
     const local = m && m.phone.local ? m.phone.local() : null;
-    const sig = JSON.stringify([bye, !!me, error, editing, pending && 1, S && [S.lang, S.phase, S.playing, S.me, S.final, S.game_id, S.marathon && [S.marathon.next, S.marathon.in], S.watch], g, local]);
+    const sig = JSON.stringify([bye, !!me, error, editing, pending && 1, S && [S.lang, S.phase, S.playing, S.me, S.final, S.awards, S.game_id, S.marathon && [S.marathon.next, S.marathon.in], S.watch], g, local]);
     if (!force && sig === shown && document.getElementById('app').firstChild) return;
     shown = sig;
     // Keep what the player is typing when the view is rebuilt.

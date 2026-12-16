@@ -7,6 +7,7 @@ import os
 import tempfile
 from pathlib import Path
 
+REAL_HOME = Path.home()  # browsers for tests/browser.py stay installed here
 _HOME = Path(tempfile.mkdtemp(prefix="smileyy-tests-home-"))
 os.environ["HOME"] = str(_HOME)
 os.environ["USERPROFILE"] = str(_HOME)

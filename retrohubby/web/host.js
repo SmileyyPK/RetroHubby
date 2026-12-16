@@ -186,6 +186,7 @@
     const view = S.phase === 'game' && g ? game() : S.phase === 'between' && m ? between()
       : S.phase === 'results' ? results() : lobby();
     $('#stage').replaceChildren(view);
+    $('#endBtn').hidden = !(S.phase === 'game' || S.phase === 'between');
     tick();
   }
 
@@ -241,6 +242,8 @@
     if (document.fullscreenElement) document.exitFullscreen();
     else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
   };
+  // Stop a game halfway (or a whole marathon) and go back to the lobby.
+  $('#endBtn').onclick = () => { if (confirm(t('end_confirm'))) sock.send({t: 'lobby'}); };
   $('#quitBtn').onclick = () => {
     if (!confirm(t('quit_confirm'))) return;
     quitting = true;

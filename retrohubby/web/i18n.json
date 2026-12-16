@@ -228,7 +228,9 @@
     "rl_send": "Dive",
     "rl_no_answer": "No answer",
     "rl_shared_phone": "Someone else said it too: one rarity lower.",
-    "your_total_m": "Depth {n} m"
+    "your_total_m": "Depth {n} m",
+    "end_game": "End game",
+    "end_confirm": "End this game and go back to the lobby? Points from it won't count."
   },
   "pl": {
     "tagline": "Gry imprezowe na dużym ekranie. Telefony są kontrolerami.",
@@ -459,6 +461,8 @@
     "rl_send": "Nurkuj",
     "rl_no_answer": "Brak odpowiedzi",
     "rl_shared_phone": "Ktoś inny podał to samo: poziom rzadkości niżej.",
-    "your_total_m": "Głębokość {n} m"
+    "your_total_m": "Głębokość {n} m",
+    "end_game": "Zakończ grę",
+    "end_confirm": "Zakończyć tę grę i wrócić do lobby? Punkty z niej nie zostaną policzone."
   }
 }

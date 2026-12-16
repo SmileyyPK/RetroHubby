@@ -118,6 +118,25 @@ class MarathonTest(unittest.TestCase):
         clock.advance(BETWEEN + 1)
         self.assertEqual(room.phase, 'lobby')                  # the cancelled timer does nothing
 
+    def test_chosen_games_in_the_chosen_order(self):
+        room, clock, h, phones = ready_room(['Ala', 'Bob'])
+        send(room, h, t='start', game='marathon', games=['ballpark', 'nope', 'whosaid', 'reflex', 'ballpark', 3])
+        m = h.last()['marathon']
+        self.assertEqual(m['queue'], ['ballpark', 'reflex'])    # unknown, repeated and too-big games dropped
+        self.assertEqual(room.game.id, 'ballpark')
+        run_out(room, clock, 'between')
+        clock.advance(BETWEEN)
+        self.assertEqual(room.game.id, 'reflex')
+        run_out(room, clock, 'results')
+        send(room, h, t='lobby')
+        for conn in phones:
+            send(room, conn, t='ready', value=True)
+        send(room, h, t='start', game='marathon', games=[])          # nothing chosen: every game
+        self.assertEqual(h.last()['marathon']['queue'][0], 'reflex')
+        send(room, h, t='lobby')
+        send(room, h, t='start', game='marathon', games=['whosaid'])  # nothing playable: no marathon
+        self.assertEqual(room.phase, 'lobby')
+
     def test_ends_early_when_players_leave(self):
         room, clock, h, (a, b, c) = ready_room(['Ala', 'Bob', 'Cid'])
         send(room, h, t='start', game='marathon')

@@ -156,7 +156,7 @@ class Room:
 
     def host_command(self, conn, kind, msg):
         if kind == 'start':
-            self.start(msg.get('game', 'reflex'))
+            self.start(msg.get('game', 'reflex'), msg.get('games'))
         elif kind == 'settings' and isinstance(msg.get('values'), dict):
             self.settings.update(msg['values'])
         elif kind == 'kick':
@@ -170,12 +170,16 @@ class Room:
     def max_players(self) -> int:
         return self.settings['max_players']
 
-    def start(self, game_id):
+    def start(self, game_id, games=None):
+        """games: for a marathon, the chosen games in the order to play them (default: every game)."""
         if self.phase in ('game', 'between'):
             return
         ids = [p.id for p in self.players.values() if p.ready and p.connected]
         if game_id == MARATHON:
-            queue = [g.id for g in GAMES.values() if len(ids) >= max(MIN_PLAYERS, g.min_players)]
+            chosen = [g for g in dict.fromkeys(x for x in games if isinstance(x, str)) if g in GAMES] \
+                if isinstance(games, list) else []
+            queue = [g for g in (chosen or list(GAMES))
+                     if len(ids) >= max(MIN_PLAYERS, GAMES[g].min_players)]
             if len(ids) < MIN_PLAYERS or not queue:
                 return
             self.marathon = {'queue': queue, 'index': 0, 'roster': ids, 'totals': {pid: 0 for pid in ids}}

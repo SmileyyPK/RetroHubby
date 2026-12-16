@@ -124,3 +124,9 @@ body.phone[data-view="ask"] { overflow-y: auto; }
 .auctionphone .bidnow b { font-size: 2.6em; color: var(--red); }
 .raises { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .ok { color: var(--ok); }
+
+/* Retrollion */
+.depth { color: #38bdf8; }
+.tiername { font-size: 2.2em !important; line-height: 1.1; }
+.t0 { color: #63636c !important; } .t1 { color: #a1a1aa !important; } .t2 { color: #22c55e !important; }
+.t3 { color: #38bdf8 !important; } .t4 { color: #c084fc !important; } .t5 { color: #ff2a3d !important; }

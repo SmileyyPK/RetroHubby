@@ -206,8 +206,12 @@ class Room:
             self.cancel_between = None
             if self.phase != 'between' or not self.marathon:
                 return
-            ids = self.marathon_ids()
             m = self.marathon
+            for p in self.players.values():   # latecomers who asked to join start from zero
+                if p.ready and p.connected and p.id not in m['roster']:
+                    m['roster'].append(p.id)
+                    m['totals'][p.id] = 0
+            ids = self.marathon_ids()
             while m['index'] < len(m['queue']) and len(ids) < max(MIN_PLAYERS, GAMES[m['queue'][m['index']]].min_players):
                 m['index'] += 1   # someone left: skip a game that now has too few players
             if m['index'] >= len(m['queue']):
@@ -334,6 +338,8 @@ class Room:
             if self.phase == 'results' and p.ready and all(
                     q.ready for q in self.players.values() if q.connected):
                 self.to_lobby()   # everyone pressed "Play again"
+        elif kind == 'ready' and self.marathon and pid not in self.marathon['roster']:
+            p.ready = bool(msg.get('value'))   # a latecomer joins the marathon from its next game
         elif kind == 'avatar':
             data = msg.get('data')
             if isinstance(data, str) and data.startswith(AVATAR_PREFIX) and len(data) <= AVATAR_MAX:
@@ -370,21 +376,30 @@ class Room:
             view['ends_in'] = max(0.0, round(self.between_until - self.clock.now(), 2))
         return view
 
-    def phone_state(self, p: Player) -> dict:
+    def phone_state(self, p: Player, progress: dict | None = None) -> dict:
         playing = bool(self.game and self.phase == 'game' and p.id in self.game.players)
         mine = next((row for row in self.final if row['id'] == p.id), None)
-        return {'t': 'state', 'role': 'phone', 'room': self.code, 'lang': self.settings['lang'],
-                'phase': self.phase, 'me': p.public(), 'playing': playing,
-                'game_id': self.game.id if self.game else None,
-                'game': self.game.phone_view(p.id) if playing else None,
-                'final': mine, 'players': len(self.final), 'marathon': self.marathon_view()}
+        state = {'t': 'state', 'role': 'phone', 'room': self.code, 'lang': self.settings['lang'],
+                 'phase': self.phase, 'me': p.public(), 'playing': playing,
+                 'game_id': self.game.id if self.game else None,
+                 'game': self.game.phone_view(p.id) if playing else None,
+                 'final': mine, 'players': len(self.final), 'marathon': self.marathon_view()}
+        if not playing and self.game and self.phase == 'game':
+            # A latecomer watches: which game, which round, its rules.
+            state['watch'] = dict(progress or {}, title=self.game.title)
+        if self.marathon:
+            state['marathon']['in'] = p.id in self.marathon['roster']
+        return state
 
     def push(self):
         with self.lock:
-            host = json.dumps(self.host_state())
+            state = self.host_state()
+            host = json.dumps(state)
             for conn in list(self.hosts):
                 if not conn.send(host):
                     self.hosts.discard(conn)
+            game = state['game'] or {}
+            progress = {'round': game.get('round'), 'rounds': game.get('rounds')}
             for p in list(self.players.values()):
                 if p.conn:
-                    p.conn.send(json.dumps(self.phone_state(p)))
+                    p.conn.send(json.dumps(self.phone_state(p, progress)))

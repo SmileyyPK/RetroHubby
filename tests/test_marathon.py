@@ -137,6 +137,42 @@ class MarathonTest(unittest.TestCase):
         send(room, h, t='start', game='marathon', games=['whosaid'])  # nothing playable: no marathon
         self.assertEqual(room.phase, 'lobby')
 
+    def test_latecomer_joins_from_the_next_game(self):
+        room, clock, h, phones = ready_room(['Ala', 'Bob'])
+        send(room, h, t='start', game='marathon', games=['ballpark', 'reflex'])
+        late = join(room, 'Cid')
+        state = late.last()
+        self.assertFalse(state['playing'])
+        self.assertEqual(state['watch']['title'], 'Ballpark')
+        self.assertEqual((state['watch']['round'], state['watch']['rounds']), (1, 3))
+        self.assertFalse(state['marathon']['in'])
+        self.assertTrue(phones[0].last()['marathon']['in'])
+        send(room, late, t='ready', value=True)
+        cid = late.last('welcome')['id']
+        self.assertTrue(room.players[cid].ready)
+        run_out(room, clock, 'between')
+        clock.advance(BETWEEN)
+        self.assertEqual(room.game.id, 'reflex')
+        self.assertIn(cid, room.game.players)
+        self.assertTrue(late.last()['playing'])
+        self.assertTrue(late.last()['marathon']['in'])
+        room.game.score[cid] += 50
+        run_out(room, clock, 'results')
+        final = {row['id']: row['score'] for row in room.final}
+        self.assertEqual(final[cid], 50)                   # from zero, only the games played
+
+    def test_watcher_who_did_not_ask_stays_out(self):
+        room, clock, h, phones = ready_room(['Ala', 'Bob'])
+        send(room, h, t='start', game='marathon', games=['ballpark', 'reflex'])
+        late = join(room, 'Cid')
+        run_out(room, clock, 'between')
+        clock.advance(BETWEEN)
+        self.assertNotIn(late.last('welcome')['id'], room.game.players)
+        send(room, h, t='lobby')
+        send(room, h, t='start', game='reflex')
+        send(room, late, t='ready', value=True)     # a single game: ready only counts in the lobby
+        self.assertFalse(room.players[late.last('welcome')['id']].ready)
+
     def test_ends_early_when_players_leave(self):
         room, clock, h, (a, b, c) = ready_room(['Ala', 'Bob', 'Cid'])
         send(room, h, t='start', game='marathon')

@@ -229,6 +229,7 @@ More games are planned (map, music and more).
   <img src="assets/screenshots/host-marathon.jpg" width="49%" alt="Marathon: the next game screen">
 </p>
 <p align="center">
+  <img src="assets/screenshots/host-retrollion.jpg" width="49%" alt="Retrollion: rarity of every answer and the dive">
   <img src="assets/screenshots/host-lobby-16.jpg" width="49%" alt="Lobby with 16 players">
 </p>
 <p align="center">

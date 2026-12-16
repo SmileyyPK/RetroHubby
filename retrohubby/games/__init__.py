@@ -1,8 +1,12 @@
 """Available games, in lobby order. Game names stay in English in every interface language."""
+from .auction import JunkAuction
 from .ballpark import Ballpark
+from .oddone import OddOneOut
 from .panic import PanicRoom
 from .reflex import ReflexRush
 from .sketch import SketchRelay
 from .whosaid import WhoSaidIt
+from .zoom import ZoomOut
 
-GAMES = {game.id: game for game in (ReflexRush, Ballpark, WhoSaidIt, PanicRoom, SketchRelay)}
+GAMES = {game.id: game for game in (ReflexRush, Ballpark, WhoSaidIt, PanicRoom, SketchRelay,
+                                     OddOneOut, JunkAuction, ZoomOut)}

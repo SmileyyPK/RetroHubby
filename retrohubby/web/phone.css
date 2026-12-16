@@ -114,3 +114,13 @@ body.phone[data-view="ask"] { overflow-y: auto; }
 .tools .size:first-of-type { margin-left: auto; }
 .tools .btn { flex: 1; }
 .sketchimg { width: 100%; aspect-ratio: 1; border-radius: 14px; background: #f5f5f6; object-fit: contain; }
+
+/* Junk Auction */
+.wallet { display: flex; justify-content: space-between; align-items: center; }
+.wallet .pixel { color: var(--ok); }
+.lotphone .q { margin-bottom: 4px; }
+.secret { color: var(--warn); font-weight: 700; }
+.auctionphone .bidnow { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.auctionphone .bidnow b { font-size: 2.6em; color: var(--red); }
+.raises { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ok { color: var(--ok); }

@@ -1,0 +1,30 @@
+name: tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+      - run: python -m retrohubby --self-test
+      - run: |
+          node --check retrohubby/web/common.js
+          node --check retrohubby/web/host.js
+          node --check retrohubby/web/phone.js
+      - run: python -m pip install playwright pillow
+      - run: python -m playwright install chromium
+      - run: python -m tests.browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.os }}
+          path: build/shots/

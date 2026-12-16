@@ -1,0 +1,255 @@
+<p align="center">
+  <img src="assets/icon.svg" width="128" height="128" alt="RetroHubby icon">
+</p>
+
+<h1 align="center">🕹️ RetroHubby</h1>
+
+<p align="center">
+  <b>Party games on the big screen, with phones as the controllers.</b><br>
+  One person starts RetroHubby on a computer or TV. Everyone else scans a QR code and plays from their phone's browser, with no app to install.
+</p>
+
+<p align="center">
+  <a href="https://github.com/SmileyyPK/RetroHubby/releases/latest"><img src="https://img.shields.io/github/v/release/SmileyyPK/RetroHubby?label=release&color=ff2a3d" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/macOS-12%2B-111?logo=apple" alt="macOS">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows&logoColor=white" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/phones-Android%20%7C%20iOS-333" alt="Android and iOS phones">
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/dependencies-none-2ea043" alt="No runtime dependencies">
+  <img src="https://img.shields.io/badge/internet-not%20needed-2ea043" alt="Works offline on local Wi-Fi">
+  <img src="https://img.shields.io/badge/language-EN%20%7C%20PL-555" alt="English and Polish">
+  <a href="https://github.com/SmileyyPK/RetroHubby/actions/workflows/tests.yml"><img src="https://github.com/SmileyyPK/RetroHubby/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="https://smileyypk.github.io/"><b>smileyypk.github.io</b></a> · all my apps in one place
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/host-lobby.jpg" width="860" alt="Lobby on the big screen with QR code and players">
+</p>
+
+---
+
+## At a glance
+
+| Where | What you do |
+|---|---|
+| **Computer / TV** | Start RetroHubby. The lobby shows a big QR code, the room code and who has joined. |
+| **Phone** | Scan the QR code, type a nickname, doodle an avatar, tap **I'm ready**. |
+| **Computer** | Pick a game and press **Start game** once at least 2 players are ready (up to 8). |
+| **Big screen** | Shows the whole game: challenges, countdowns, round results, podium and tonight's totals. |
+| **Phone** | Shows only your private stuff: the tap zone, your result, your place, **Play again**. |
+
+Phones and the computer must be on the same Wi-Fi. Nothing goes to the internet. The interface is
+in English by default; Polish is one click away in Settings, and every phone follows that choice.
+
+## Table of contents
+
+- [Features](#-features)
+- [Games](#-games)
+- [Download](#-download)
+- [First launch](#first-launch)
+- [How to use](#how-to-use)
+- [Settings](#settings)
+- [Privacy and security](#privacy-and-security)
+- [Troubleshooting](#troubleshooting)
+- [Build from source](#build-from-source)
+- [Architecture](#architecture)
+- [Releasing a new version](#releasing-a-new-version)
+- [Uninstall](#uninstall)
+- [License](#license)
+
+## ✨ Features
+
+| | Feature | What it means |
+|---|---|---|
+| 📱 | **Join by QR** | The camera opens the game page straight away. No app, no account. The address and the 4-letter room code also work by hand. |
+| 🎨 | **Doodled avatars** | Each player draws an avatar on the phone; it appears in the lobby, during the game and on the podium. |
+| 🔁 | **Rejoin without losing anything** | Lock the phone, refresh, lose Wi-Fi for a moment: the phone comes back as the same player with the same score. |
+| ⏱️ | **Fair timing** | Reaction times are measured on the phone itself, from the moment it shows the signal to the tap, so a slower Wi-Fi link costs no points. |
+| 🏆 | **Round results, podium, tonight** | Points after every round, a podium after every game and a running total for the whole evening. |
+| 🔊 | **Retro sound** | Short 8-bit beeps on the big screen; can be turned off. |
+| 🌍 | **English and Polish** | Interface, rules and messages in both languages. Game names stay in English. |
+| 🖥️ | **Windows and macOS** | Same app, same look on both. Phones: Android (Chrome and others) and iPhone (Safari). |
+
+## 🎮 Games
+
+| Game | Type | How it works |
+|---|---|---|
+| **Reflex Rush** | skill | Lightning challenges, one per round, shuffled so you never get the same one twice in a row. |
+
+Reflex Rush challenges:
+
+| Challenge | Rule | Best result |
+|---|---|---|
+| **Reaction** | Tap the moment your phone shows **GO!** Tapping before that is a false start. | Fastest tap |
+| **Decoys** | Same, but fake **NO!** signals come first. Tapping a fake is a fault. | Fastest tap |
+| **Seven** | A clock starts on the big screen and disappears after 3 seconds. Tap when you think exactly 7.00 s have passed. | Closest to 7.00 s |
+| **Mash** | Tap as many times as you can in 5 seconds. Live bars on the big screen. | Most taps |
+
+Points per round: 1000, 800, 650, 500, 400, 300, 200, 100 by place; ties share the better place;
+a fault or no answer gets 0. More games are planned (trivia, drawing, bluffing and co-op).
+
+<p align="center">
+  <img src="assets/screenshots/host-round.jpg" width="49%" alt="Round results on the big screen">
+  <img src="assets/screenshots/host-results.jpg" width="49%" alt="Final podium and tonight's totals">
+</p>
+<p align="center">
+  <img src="assets/screenshots/phones.jpg" width="860" alt="Phone: joining, ready, GO and round result">
+</p>
+
+## 📥 Download
+
+| System | File |
+|---|---|
+| macOS · Apple Silicon (M1 and newer) | [RetroHubby-macOS-AppleSilicon.zip](https://github.com/SmileyyPK/RetroHubby/releases/latest/download/RetroHubby-macOS-AppleSilicon.zip) |
+| macOS · Intel | [RetroHubby-macOS-Intel.zip](https://github.com/SmileyyPK/RetroHubby/releases/latest/download/RetroHubby-macOS-Intel.zip) |
+| Windows 10 / 11 | [RetroHubby-Windows.exe](https://github.com/SmileyyPK/RetroHubby/releases/latest/download/RetroHubby-Windows.exe) |
+
+Phones need nothing: just a browser.
+
+## First launch
+
+- **macOS:** unzip, move `RetroHubby.app` where you like and open it. The app is not notarised, so the
+  first time right-click it → **Open** → **Open**. If macOS asks whether RetroHubby may accept incoming
+  network connections, click **Allow**; otherwise phones cannot reach it.
+- **Windows:** run `RetroHubby-Windows.exe`. SmartScreen may warn about an unknown publisher:
+  **More info** → **Run anyway**. When Windows Defender Firewall asks, tick **Private networks** and
+  click **Allow access**.
+
+RetroHubby opens the host screen in your default browser. Press **Full screen** for the TV.
+
+## How to use
+
+1. Start RetroHubby on the computer connected to the TV or projector.
+2. Everyone connects their phone to the **same Wi-Fi** and scans the QR code.
+3. On the phone: nickname, a quick doodle, **Join**, then **I'm ready**.
+4. On the computer: **Start game**. Watch the big screen; tap on your phone.
+5. After the podium, players press **Play again** on their phones. When everyone has, the lobby
+   returns by itself; the host can also press **Back to lobby**.
+
+Players who join during a game wait and play in the next one. To remove someone, hover their tile in
+the lobby and click **×**. Closing the host tab for more than 90 seconds closes RetroHubby; a reload
+in between keeps the party going.
+
+## Settings
+
+Open **Settings** in the top-right corner of the host screen.
+
+| Setting | Options | Default |
+|---|---|---|
+| Language | English, Polski | English |
+| Rounds | 3, 5, 8 | 5 |
+| Sound | On, Off | On |
+
+Settings are saved in `~/.retrohubby/settings.json` (Windows: `%USERPROFILE%\.retrohubby`).
+
+Command line (also used by [SmileyyHub](https://github.com/SmileyyPK/SmileyyHub)):
+
+| Option | Effect |
+|---|---|
+| `--settings` | Opens the host screen with Settings shown |
+| `--language en\|pl` | Switches and saves the interface language |
+| `--ip 192.168.1.20` | Address to put in the QR code when the computer has several networks |
+| `--port 8642` | Preferred port (a free one is picked if it is busy) |
+| `--no-browser` | Start the server without opening the host screen |
+
+## Privacy and security
+
+- Everything stays on your local network. No accounts, no analytics, no internet connection.
+- Nicknames and avatars live only in the app's memory and disappear when it closes. The phone keeps
+  its nickname, doodle and a rejoin token in its own browser storage.
+- The host screen only opens on the computer itself (`127.0.0.1`) and needs a secret token, so a phone
+  cannot start, stop or change anything. Web sockets from other websites are refused.
+- The connection is plain HTTP on your Wi-Fi: fine at home or a party, but do not play on networks you
+  do not trust.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| The phone cannot open the page | Same Wi-Fi as the computer, not mobile data. On Windows allow RetroHubby on **private networks** in the firewall. On macOS allow incoming connections. |
+| Works at home, not at school / hotel / guest Wi-Fi | These networks isolate devices from each other. Turn on a hotspot on the computer or one phone and connect everyone to it. |
+| The QR code shows the wrong address | The computer has several networks (VPN, Ethernet + Wi-Fi). Other addresses are listed under **Phones can't connect?**; start with `--ip <address>`. |
+| "No Wi-Fi or network address found" | The computer is not on any network. Connect it and restart RetroHubby. |
+| A phone locked mid-game | Unlock it: the page reconnects by itself and the player keeps their score. |
+| "The room is full" | 8 players is the maximum. Remove someone who left in the lobby. |
+| No sound on the big screen | Click anywhere on the host screen once (browsers block sound until you interact), and check Settings → Sound. |
+
+## Build from source
+
+Requires Python 3.12. The app itself uses only the standard library.
+
+```bash
+git clone https://github.com/SmileyyPK/RetroHubby.git
+cd RetroHubby
+python -m retrohubby                 # start; the host screen opens in the browser
+python -m unittest -v                # room, game, WebSocket and server tests
+python -m retrohubby --self-test     # checks the bundled web files and translations
+
+# full game in Chromium: a host and three phones, screenshots in build/shots
+python -m pip install playwright pillow && python -m playwright install chromium
+python -m tests.browser
+
+# package for the current system (dist/upload/)
+python -m pip install "pyinstaller>=6.10" pillow
+python packaging/build.py macOS-AppleSilicon   # or macOS-Intel / Windows
+```
+
+Tests run with a temporary home folder, so they never touch your real settings.
+
+## Architecture
+
+```
+retrohubby/
+  __main__.py      start-up, Hub contract (--settings, --language), single instance
+  server.py        HTTP + WebSocket server (standard library), static files, origin checks
+  ws.py            minimal RFC 6455 framing: masking, fragments, ping/pong, size limit
+  room.py          players, rejoin tokens, host commands, state pushed to every screen
+  clock.py         real and manual timers (tests run games without waiting)
+  settings.py      ~/.retrohubby/settings.json
+  games/
+    base.py        game interface, timers, places and points
+    reflex.py      Reflex Rush
+  web/
+    host.html/js/css   big screen: lobby with QR, game, results, settings
+    phone.html/js/css  controller: join, avatar, tap zone, own result
+    common.js          texts, DOM helper, reconnecting socket
+    i18n.json          every interface text in English and Polish
+packaging/         build.py (PyInstaller + smoke test), make_icon.py
+tests/             unit tests + browser.py (end-to-end in Chromium)
+```
+
+Every message from a socket goes through `Room.handle()` under one lock. After each change the room
+pushes a fresh state: the full picture to the host screen and a personal view to each phone. A new
+game is one class in `games/` with `begin`, `input`, `host_view` and `phone_view`.
+
+## Releasing a new version
+
+1. Raise `__version__` in `retrohubby/__init__.py`, commit and push.
+2. `git tag v0.1.0 && git push origin v0.1.0`: GitHub Actions builds Windows and macOS and publishes the Release.
+3. Build Apple Silicon locally from the same tag in a clean worktree
+   (`GITHUB_REF_NAME=v0.1.0 python packaging/build.py macOS-AppleSilicon`), check `lipo -archs` → `arm64`,
+   then `gh release upload v0.1.0 dist/upload/RetroHubby-macOS-AppleSilicon.zip`.
+4. Check that every `releases/latest/download/...` link downloads.
+
+## Uninstall
+
+Delete `RetroHubby.app` (macOS) or `RetroHubby-Windows.exe` (Windows), and the `.retrohubby` folder in
+your home folder.
+
+## License
+
+[MIT](LICENSE) © 2026 Smileyy.
+
+Fonts: [Space Grotesk](https://github.com/floriankarsten/space-grotesk),
+[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) and
+[Silkscreen](https://github.com/googlefonts/silkscreen), all under the SIL Open Font License
+(license files in `retrohubby/web/fonts`). QR code generator by Kazuhiko Arase, MIT
+(`retrohubby/web/qr-license.txt`).
+
+---
+
+<p align="center">Made by <a href="https://smileyypk.github.io">Smileyy</a> · more apps at <a href="https://smileyypk.github.io">smileyypk.github.io</a></p>

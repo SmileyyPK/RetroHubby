@@ -16,7 +16,7 @@ from .room import Room
 from .server import WEB, Server, addresses
 from .settings import Settings, folder
 
-REQUIRED = ['host.html', 'phone.html', 'app.css', 'common.js', 'host.js', 'phone.js', 'i18n.json',
+REQUIRED = ['host.html', 'phone.html', 'app.css', 'host.css', 'phone.css', 'common.js', 'host.js', 'phone.js', 'i18n.json',
             'qr.js', 'icon.svg', 'fonts/SpaceGrotesk-Regular.ttf', 'fonts/Silkscreen-Regular.ttf']
 
 

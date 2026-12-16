@@ -12,6 +12,7 @@ import random
 import secrets
 import threading
 
+from . import __version__
 from .clock import Scheduler
 from .games import GAMES
 
@@ -259,7 +260,7 @@ class Room:
 
     # --- state ------------------------------------------------------------------
     def host_state(self) -> dict:
-        return {'t': 'state', 'role': 'host', 'room': self.code, 'url': self.url,
+        return {'t': 'state', 'role': 'host', 'room': self.code, 'url': self.url, 'version': __version__,
                 'addresses': self.addresses, 'notice': self.notice,
                 'lang': self.settings['lang'], 'settings': dict(self.settings.data),
                 'phase': self.phase, 'min': MIN_PLAYERS, 'max': MAX_PLAYERS,

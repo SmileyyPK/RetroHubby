@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RetroHubby</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="host.css">
+</head>
+<body class="host">
+<header class="top">
+  <div class="brand"><img src="icon.svg" alt=""><span class="pixel">Retro<b>Hubby</b></span></div>
+  <div class="top-mid" id="topMid"></div>
+  <div class="top-actions">
+    <button class="btn ghost small" id="fsBtn" data-t="fullscreen"></button>
+    <button class="btn ghost small" id="setBtn" data-t="settings"></button>
+  </div>
+</header>
+<main id="stage"></main>
+<div class="overlay" id="settings" hidden>
+  <div class="panel sheet">
+    <h2 data-t="settings"></h2>
+    <div class="row"><span data-t="language"></span><div class="seg" id="setLang"></div></div>
+    <div class="row"><span data-t="rounds"></span><div class="seg" id="setRounds"></div></div>
+    <div class="row"><span data-t="sound"></span><div class="seg" id="setSound"></div></div>
+    <div class="sheet-actions">
+      <button class="btn ghost" id="quitBtn" data-t="quit"></button>
+      <button class="btn primary" id="closeSet" data-t="close"></button>
+    </div>
+    <p class="dim version mono" id="version"></p>
+  </div>
+</div>
+<div class="banner" id="lost" hidden data-t="host_lost"></div>
+<script src="qr.js"></script>
+<script src="common.js"></script>
+<script src="host.js"></script>
+</body>
+</html>

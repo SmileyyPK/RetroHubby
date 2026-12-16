@@ -104,6 +104,8 @@ class ServerTest(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as err:
                 self.get(bad)
             self.assertEqual(err.exception.code, 404)
+        with self.get('/info') as r:
+            self.assertEqual(json.loads(r.read()), {'lang': 'en'})
         with self.get('/ping') as r:
             self.assertEqual(r.read(), b'RetroHubby')
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ipaddress
+import json
 import mimetypes
 import socket
 import threading
@@ -76,6 +77,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.upgrade()
         if path == '/ping':
             return self.send(200, b'RetroHubby')
+        if path == '/info':   # the phone shows the host's language before joining
+            return self.send(200, json.dumps({'lang': self.server.room.settings['lang']}).encode(),
+                             'application/json')
         if path == '/host' and not self.loopback():
             return self.send(403, b'The host screen opens only on this computer.')
         name = PAGES.get(path, path.lstrip('/'))

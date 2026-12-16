@@ -165,8 +165,12 @@ class ReflexRush(Game):
 
     def host_view(self) -> dict:
         view = self.common()
+        view['players'] = self.players
         view['answered'] = [pid for pid in self.results]
+        view['scores'] = {str(k): v for k, v in self.score.items()}
         view['progress'] = {str(k): v for k, v in self.progress.items()}
+        view['taps'] = {str(k): r['value'] for k, r in self.results.items()
+                        if self.kind == 'mash' and 'value' in r}
         if self.step == 'reveal':
             view['ranking'] = self.ranking()
         return view

@@ -15,7 +15,8 @@ REVEAL = 5.0
 CORRECT = 500
 FOOLED = 250
 TEXT_MAX = 80
-PROMPTS = {3: 2, 5: 3, 8: 4}    # every prompt plays one answer per player, so fewer prompts
+PROMPTS = {3: 2, 5: 3, 8: 4}
+MAX_ITEMS = 8                  # a big group plays 8 answers a prompt, the least shown authors first    # every prompt plays one answer per player, so fewer prompts
 
 
 def clean_text(value) -> str:
@@ -59,6 +60,13 @@ class WhoSaidIt(Game):
         self.new_step()
         self.queue = [pid for pid in self.players if pid in self.answers]
         self.rng.shuffle(self.queue)
+        if len(self.queue) > MAX_ITEMS:
+            shown = getattr(self, 'shown', {})
+            self.queue = sorted(self.queue, key=lambda pid: shown.get(pid, 0))[:MAX_ITEMS]
+            self.rng.shuffle(self.queue)
+        self.shown = getattr(self, 'shown', {})
+        for pid in self.queue:
+            self.shown[pid] = self.shown.get(pid, 0) + 1
         if len(self.queue) < 2:        # with one answer there is nothing to guess
             return self.next_round()
         self.item = -1

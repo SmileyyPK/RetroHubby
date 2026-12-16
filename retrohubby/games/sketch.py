@@ -24,6 +24,7 @@ GUESS_MAX = 40
 IMAGE_PREFIX = 'data:image/png;base64,'
 IMAGE_MAX = 90_000
 RELAYS = {3: 1, 5: 1, 8: 2}
+MAX_SHOWN = 8           # a big group replays 8 chains, those with right guesses first
 ARTICLES = {'a', 'an', 'the'}
 
 
@@ -113,6 +114,9 @@ class SketchRelay(Game):
 
     def show_start(self):
         self.score_chains()
+        if len(self.chains) > MAX_SHOWN:
+            order = sorted(range(len(self.chains)), key=lambda i: (-len(self.chains[i]['gained']), self.rng.random()))
+            self.chains = [self.chains[i] for i in sorted(order[:MAX_SHOWN])]
         self.shown = -1
         self.show_next()
 

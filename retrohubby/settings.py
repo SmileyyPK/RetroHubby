@@ -4,8 +4,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-DEFAULTS = {'lang': 'en', 'rounds': 5, 'sound': True}
+DEFAULTS = {'lang': 'en', 'rounds': 5, 'sound': True, 'max_players': 8}
 ROUNDS = (3, 5, 8)
+LOBBY_SIZES = (8, 10, 12, 14, 16)
 LANGS = ('en', 'pl')
 
 
@@ -31,6 +32,8 @@ class Settings:
             self.data['lang'] = values['lang']
         if values.get('rounds') in ROUNDS:
             self.data['rounds'] = values['rounds']
+        if values.get('max_players') in LOBBY_SIZES and not isinstance(values.get('max_players'), bool):
+            self.data['max_players'] = values['max_players']
         if isinstance(values.get('sound'), bool):
             self.data['sound'] = values['sound']
         if save:

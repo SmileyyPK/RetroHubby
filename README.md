@@ -143,7 +143,7 @@ the same time and never come back to their starter. Then the big screen replays 
 | A guess that matches the chain's word (case, accents and "a/the" do not matter) | +300 to the guesser and to the player who drew it |
 | A chain that ends on the right word | +200 to everyone in it |
 
-3–4 players make chains of 2–4 steps, 6 or more players chains of 6. One relay for the 3 or 5 rounds
+Chains have 2 steps with 3 players, 4 with 4–5 players and 6 with 6 or more. One relay for the 3 or 5 rounds
 setting, two for 8. 40 words in English and Polish.
 
 More games are planned (bluffing, music and more).

@@ -111,8 +111,8 @@
               marathon = !marathon; localStorage.setItem('rh:marathon', marathon ? '1' : '0'); render(); }},
             h('i.box', null, marathon ? '✓' : ''), h('b', null, t('marathon')),
             h('span.dim.small', null, t('marathon_count', {n: queue.length}))),
-            marathon ? h('button.btn.ghost.small', {onclick: () => { mgames = S.games.map(g => g.id); saveMarathon(); render(); }}, t('marathon_all')) : null,
-            marathon ? h('button.btn.ghost.small', {onclick: () => {
+            marathon ? h('button.btn.ghost.small.mall', {onclick: () => { mgames = S.games.map(g => g.id); saveMarathon(); render(); }}, t('marathon_all')) : null,
+            marathon ? h('button.btn.ghost.small.mrandom', {onclick: () => {
               const pool = S.games.map(g => g.id).filter(playable);
               const from = pool.length >= 3 ? pool : S.games.map(g => g.id);
               for (let i = from.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [from[i], from[j]] = [from[j], from[i]]; }
@@ -186,34 +186,37 @@
   }
 
   // Titles from the games: who was fastest, closest, sneakiest… (ties share one).
-  function awards() {
+  // A game's one or two titles fit under the podium; a marathon's (one per game) get their own column.
+  function awards(column) {
     if (!S.awards || !S.awards.length) return null;
-    return h('div.awards', null,
-      h('h2.small.muted', null, t('awards')),
+    return h(column ? 'div.panel.awards.column' : 'div.awards', null,
+      h('h2', null, t('awards')),
       h('div.awardgrid', null, S.awards.map(a => h('div.award', null,
-        h('div.faces', null, a.ids.slice(0, 3).map(id => av(player(id), 34))),
+        h('div.faces', null, a.ids.slice(0, 3).map(id => av(player(id), 30))),
         h('div', null,
           h('b.pixel', null, t('aw_' + a.key)),
-          h('span', null, a.ids.map(id => player(id).name).join(', ')),
-          h('span.dim.small.mono', null, (S.marathon ? titleOf(a.game) + ' · ' : '') + t('aw_' + a.key + '_v', {v: RH.num(a.value)})))))));
+          h('span', null, h('span', null, a.ids.map(id => player(id).name).join(', ')),
+            h('span.dim.mono', null, '  ' + t('aw_' + a.key + '_v', {v: RH.num(a.value)}))))))));
   }
 
   function results() {
     const rows = S.final.map(r => ({...r, p: player(r.id)}));
+    const many = S.players.length > 8, column = (S.awards || []).length > 2;
     const podium = [rows[1], rows[0], rows[2]].filter(Boolean);
     const again = S.players.filter(p => p.ready && p.connected).length;
     const evening = [...S.players].sort((a, b) => b.evening - a.evening);
-    return h('section.results', null,
+    return h('section.results' + (many ? '.many' : '') + (column ? '.awarded' : ''), null,
       h('div.panel.final', null,
         h('h1.pixel', null, S.marathon ? t('marathon_final') : t('final')),
         h('div.podium', null, podium.map(r => h('div.step.p' + r.place, null,
-          av(r.p, r.place === 1 ? 120 : 88), h('b', null, r.p.name), h('span.pixel.score', null, String(r.score)),
+          av(r.p, many ? (r.place === 1 ? 72 : 56) : r.place === 1 ? 120 : 88), h('b', null, r.p.name), h('span.pixel.score', null, String(r.score)),
           h('div.block.pixel', null, '#' + r.place)))),
         rows.length > 3 ? h('ol.rest', {start: 4}, rows.slice(3).map(r => h('li', null, h('span', null, r.p.name), h('b.pixel', null, String(r.score))))) : null,
-        awards()),
+        column ? null : awards(false)),
+      column ? awards(true) : null,
       h('div.panel.tonight', null,
         h('h2', null, t('tonight')),
-        h('ol', null, evening.map(p => h('li', null, av(p, 36), h('span', null, p.name), h('b.pixel', null, String(p.evening))))),
+        h('ol', null, evening.map(p => h('li', null, av(p, many ? 26 : 36), h('span', null, p.name), h('b.pixel', null, String(p.evening))))),
         h('p.muted', null, t('want_again', {n: again, m: S.players.filter(p => p.connected).length})),
         h('button.btn.primary', {onclick: () => sock.send({t: 'lobby'})}, t('back_lobby'))));
   }
@@ -230,8 +233,30 @@
     const view = S.phase === 'game' && g ? game() : S.phase === 'between' && m ? between()
       : S.phase === 'results' ? results() : lobby();
     $('#stage').replaceChildren(view);
+    fitScale();
+    // Again once fonts and pop-in animations have settled.
+    fitTimers.forEach(clearTimeout);
+    fitTimers = [450, 2600].map(ms => setTimeout(fitScale, ms));
     $('#endBtn').hidden = !(S.phase === 'game' || S.phase === 'between');
     tick();
+  }
+
+  // Bigger text for a TV across the room on game, between and result screens, but only when the
+  // screen still fits; the lobby keeps its layout (its QR code and room code are big already).
+  function spills() {
+    const stage = $('#stage'), box = stage.getBoundingClientRect();
+    return [...stage.querySelectorAll('*')].some(el => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && (r.top < box.top - 2 || r.bottom > box.bottom + 2);
+    });
+  }
+  let fitTimers = [];
+  if (document.fonts) document.fonts.ready.then(() => { if (S) fitScale(); });
+  window.addEventListener('resize', () => { if (S) fitScale(); });
+  function fitScale() {
+    const want = S.phase === 'lobby' ? 1 : S.settings.scale / 100;
+    document.body.style.setProperty('--scale', String(want));
+    if (want > 1 && spills()) document.body.style.setProperty('--scale', '1');
   }
 
   function onState(st) {
@@ -282,10 +307,9 @@
     seg($('#setRounds'), [3, 5, 8], S.settings.rounds, String, 'rounds');
     seg($('#setMax'), [8, 10, 12, 14, 16], S.settings.max_players, String, 'max_players');
     seg($('#setVolume'), [0, 25, 50, 75, 100], S.settings.volume, v => v ? String(v) : t('off'), 'volume');
-    seg($('#setScale'), [100, 115, 130], S.settings.scale, v => v + '%', 'scale');
+    seg($('#setScale'), [100, 115], S.settings.scale, v => v + '%', 'scale');
     seg($('#setMotion'), [true, false], S.settings.motion, v => t(v ? 'on' : 'off'), 'motion');
     // Bigger text for a TV across the room; calm screen without animations.
-    document.body.style.setProperty('--scale', String(S.settings.scale / 100));
     document.body.classList.toggle('still', !S.settings.motion);
   }
   $('#setBtn').onclick = () => { $('#settings').hidden = false; };

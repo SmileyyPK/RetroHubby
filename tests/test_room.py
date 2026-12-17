@@ -151,12 +151,13 @@ class RoomTest(unittest.TestCase):
 
     def test_settings_and_kick(self):
         h = host(self.room)
-        send(self.room, h, t='settings', values={'lang': 'pl', 'rounds': 8, 'volume': 50, 'scale': 130,
+        send(self.room, h, t='settings', values={'lang': 'pl', 'rounds': 8, 'volume': 50, 'scale': 115,
                                                  'motion': False, 'evil': 1})
         self.assertEqual(self.room.settings.data, {'lang': 'pl', 'rounds': 8, 'max_players': 8, 'volume': 50,
-                                                   'scale': 130, 'motion': False})
+                                                   'scale': 115, 'motion': False})
         send(self.room, h, t='settings', values={'volume': 33, 'scale': True, 'motion': 'no'})
-        self.assertEqual((self.room.settings['volume'], self.room.settings['scale']), (50, 130))
+        send(self.room, h, t='settings', values={'scale': 130})
+        self.assertEqual((self.room.settings['volume'], self.room.settings['scale']), (50, 115))
         a = join(self.room, 'Ala')
         self.assertEqual(a.last()['lang'], 'pl')
         self.assertFalse(a.last()['motion'])            # phones calm down too

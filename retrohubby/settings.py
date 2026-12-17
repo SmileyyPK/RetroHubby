@@ -8,7 +8,7 @@ DEFAULTS = {'lang': 'en', 'rounds': 5, 'max_players': 8, 'volume': 75, 'scale': 
 ROUNDS = (3, 5, 8)
 LOBBY_SIZES = (8, 10, 12, 14, 16)
 VOLUMES = (0, 25, 50, 75, 100)
-SCALES = (100, 115, 130)          # big-screen text size in percent, for a TV across the room
+SCALES = (100, 115)               # game-screen text size in percent, for a TV across the room
 LANGS = ('en', 'pl')
 
 

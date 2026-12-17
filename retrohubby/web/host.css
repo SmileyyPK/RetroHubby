@@ -150,10 +150,18 @@ section { height: 100%; }
 .rest { align-self: stretch; margin: 1.2em 0 0; padding: 0; list-style: none; counter-reset: r 3; }
 .rest li { display: flex; justify-content: space-between; padding: .4em .8em; border-bottom: 1px solid var(--line); }
 .awards { align-self: stretch; margin-top: 1.2em; }
-.awards h2 { margin: 0 0 .5em; text-transform: uppercase; letter-spacing: .08em; }
-.awardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15em, 1fr)); gap: .5em; }
-.award { display: flex; align-items: center; gap: .7em; padding: .5em .7em; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
+.awards h2 { margin: 0 0 .5em; font-size: .85em; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.awardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15em, 1fr)); gap: .45em; }
+.award { display: flex; align-items: center; gap: .7em; padding: .4em .7em; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); min-width: 0; }
 .award > div:last-child { display: flex; flex-direction: column; min-width: 0; }
+.results.awarded { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, .95fr); }
+.awards.column { margin: 0; padding: 1.2em 1.3em; overflow: hidden; display: flex; flex-direction: column; }
+.awards.column .awardgrid { grid-template-columns: 1fr; }
+.results.awarded .final h1 { font-size: 1.9em; text-align: center; }
+.results.awarded .podium { gap: .6em; }
+.results.awarded .podium .step { width: 7.5em; }
+.results.awarded .podium .step b { font-size: 1.05em; }
+.tonight li span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .award b { color: var(--red); font-weight: 400; font-size: .9em; }
 .award span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .award .faces { display: flex; }
@@ -166,6 +174,16 @@ section { height: 100%; }
 .tonight li b { font-weight: 400; font-size: 1.2em; }
 .tonight .btn { margin-top: auto; font-size: 1.1em; }
 
+/* results for more than 8 players: a lower podium, tonight's list in two columns */
+.results.many .final h1 { font-size: 1.8em; margin-bottom: .2em; }
+.results.many .podium .p1 .block { height: 3.4em; }
+.results.many .podium .p2 .block { height: 2.4em; }
+.results.many .podium .p3 .block { height: 1.8em; }
+.results.many .podium .block { font-size: 1.4em; }
+.results.many .rest { margin-top: .6em; font-size: .9em; }
+.results.many .rest li { padding: .25em .6em; }
+.results.many .tonight ol { display: grid; grid-template-columns: 1fr 1fr; gap: .35em 1.2em; font-size: .9em; }
+.results.many .tonight li b { font-size: 1em; }
 .bye { display: grid; place-content: center; text-align: center; }
 .bye h1 { font-size: 3em; font-weight: 400; color: var(--red); margin: 0; }
 

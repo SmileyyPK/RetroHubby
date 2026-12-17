@@ -77,7 +77,7 @@ in English by default; Polish is one click away in Settings, and every phone fol
 | 👥 | **Up to 16 players** | Lobby size 8, 10, 12, 14 or 16 in Settings; the screens switch to a compact layout for big groups. |
 | 🏆 | **Round results, podium, tonight** | Points after every round, a podium after every game and a running total for the whole evening. |
 | 🔊 | **Retro sound** | Short 8-bit beeps on the big screen, with a volume setting. |
-| 📺 | **Made for a TV** | Bigger text (115 % or 130 %) for a screen across the room, and animations can be turned off. |
+| 📺 | **Made for a TV** | Bigger text (115 %) on game screens for a TV across the room, and animations can be turned off. |
 | ⬆️ | **Updates** | The host screen tells you about a new version and installs it with one click. |
 | 🌍 | **English and Polish** | Interface, rules and messages in both languages. Game names stay in English. |
 | 🖥️ | **Windows and macOS** | Same app, same look on both. Phones: Android (Chrome and others) and iPhone (Safari). |
@@ -315,7 +315,7 @@ Open **Settings** in the top-right corner of the host screen.
 | Rounds | 3, 5, 8 (Who Said It?: 2, 3, 4 prompts; Sketch Relay: 1, 1, 2 relays) | 5 |
 | Lobby size | 8, 10, 12, 14, 16 players | 8 |
 | Volume | Off, 25, 50, 75, 100 | 75 |
-| Text size | 100 %, 115 %, 130 % (big screen, for a TV across the room) | 100 % |
+| Text size | 100 %, 115 % on game and result screens, for a TV across the room (the lobby keeps its layout) | 100 % |
 | Animations | On, Off (Off also calms the phones; the system's "reduce motion" is respected) | On |
 | Updates | **Check for updates**; a new version also shows up in the top bar with **Update now** | |
 

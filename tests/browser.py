@@ -301,7 +301,7 @@ def play_oddone(room, host, phones, shot, marathon=False):
 def play_auction(room, host, phones, shot, marathon=False):
     if not marathon:
         start_game(room, host, 'Junk Auction')
-    game, seen, deadline = room.game, set(), time.time() + 150
+    game, seen, deadline = room.game, set(), time.time() + 200
     while room.phase == 'game' and room.game is game and time.time() < deadline:
         with room.lock:
             step, key, bids, leader = game.step, '%d-%s' % (game.round, game.step), game.bids, game.leader
@@ -429,9 +429,10 @@ PLAY = {'reflex': play_reflex, 'ballpark': play_ballpark, 'whosaid': play_whosai
         'retrollion': play_retrollion}
 
 
-def play_marathon(room, host, phones, shot, lang):
+def play_marathon(room, host, phones, shot, lang, late=None):
     host.click('.marathon')
     host.wait_for_selector('.marathon.on')
+    marathon_picker(host, shot)
     shot(host, 'host-lobby-marathon')
     host.click('.start')
     played, deadline = [], time.time() + 600
@@ -448,6 +449,8 @@ def play_marathon(room, host, phones, shot, lang):
                 time.sleep(.3)
                 shot(host, 'host-marathon-between')
                 shot(phones[0], 'phone-marathon-between')
+                if late:
+                    late()
             while room.phase == 'between':
                 time.sleep(.1)
         else:
@@ -461,6 +464,103 @@ def play_marathon(room, host, phones, shot, lang):
     play_again(room, host, phones, lang)
     host.click('.marathon')       # back to single games for the next run
     host.wait_for_selector('.marathon:not(.on)')
+
+
+def until(check, timeout=10):
+    """Poll a condition in Python (wait_for_function with a string breaks the page's CSP)."""
+    deadline = time.time() + timeout
+    while not check():
+        assert time.time() < deadline, 'condition not met'
+        time.sleep(.05)
+
+
+def rename(page, name):
+    page.click('.edit')
+    page.wait_for_selector('#nameEdit')
+    page.fill('#nameEdit', name)
+    page.click('.profile button[type=submit]')
+    page.wait_for_selector('.readybtn')
+
+
+def edit_profile(room, host, phones, shot):
+    """Change the nickname in the lobby, a taken one is refused, then back."""
+    page = phones[2]
+    page.click('.edit')
+    page.wait_for_selector('#nameEdit')
+    shot(page, 'phone-edit-profile')
+    page.fill('#nameEdit', NAMES[0].upper())
+    page.click('.profile button[type=submit]')
+    page.wait_for_selector('.profile .err')
+    page.click('.profile .leave')
+    rename(page, 'Zoey')
+    host.wait_for_selector('.slot b:has-text("Zoey")')
+    assert any(p.name == 'Zoey' for p in room.players.values())
+    rename(page, NAMES[2])
+    host.wait_for_selector('.slot b:has-text("%s")' % NAMES[2])
+
+
+def marathon_picker(host, shot):
+    """Random 3 picks three games with order badges; All games brings every game back."""
+    host.click('.mrandom')
+    until(lambda: host.locator('.gamecard .order').count() == 3)
+    shot(host, 'host-lobby-marathon-random')
+    host.click('.mall')
+    until(lambda: host.locator('.gamecard .order').count() == host.locator('.gamecard').count())
+
+
+def latecomer(room, browser, base, shot, lang):
+    """A phone joining during a marathon sees the game and rules, and may join from the next game."""
+    page = browser.new_context(**PHONE).new_page()
+    page.goto(base + '?room=' + room.code)
+    page.wait_for_selector('canvas.pad')
+    page.fill('input.namein', 'Max')
+    page.click('button[type=submit]')
+    page.wait_for_selector('.watch, section.lobby')
+    page.wait_for_selector('.howto')
+    join = page.locator('.btn.primary.big')
+    join.click()
+    page.wait_for_selector('p.ok')
+    time.sleep(.3)
+    shot(page, 'phone-latecomer')
+    page.click('text=' + ('Just watch' if lang == 'en' else 'Tylko oglądam'))
+    page.wait_for_selector('.btn.primary.big')
+    pid = next(p.id for p in room.players.values() if p.name == 'Max')
+    page.close()
+    deadline = time.time() + 5
+    while room.players[pid].connected and time.time() < deadline:
+        time.sleep(.05)
+    with room.lock:
+        room.remove(pid, 'left')
+        room.push()
+
+
+def end_game(room, host):
+    """End game in the top bar stops a running game after a confirmation."""
+    start_game(room, host, 'Reflex Rush')
+    host.wait_for_selector('#endBtn:not([hidden])')
+    host.once('dialog', lambda d: d.accept())
+    host.click('#endBtn')
+    host.wait_for_selector('.lobby')
+    assert room.phase == 'lobby' and room.game is None
+
+
+def big_text(room, host, shot):
+    """115 % text for a TV: game screens grow, the lobby keeps its layout."""
+    scale = lambda: host.evaluate('() => document.body.style.getPropertyValue("--scale")')
+    host.click('#setBtn')
+    host.click('#setScale button:has-text("115%")')
+    host.click('#closeSet')
+    until(lambda: scale() == '1')
+    start_game(room, host, 'Ballpark')
+    until(lambda: scale() == '1.15')
+    time.sleep(.5)
+    shot(host, 'host-ballpark-115')
+    host.once('dialog', lambda d: d.accept())
+    host.click('#endBtn')
+    host.wait_for_selector('.lobby')
+    host.click('#setBtn')
+    host.click('#setScale button:has-text("100%")')
+    host.click('#closeSet')
 
 
 def big_lobby(room, host, phones, shot):
@@ -554,6 +654,7 @@ def main(lang='en'):
             page.wait_for_selector('.readybtn')
             phones.append(page)
         shot(phones[0], 'phone-lobby')
+        edit_profile(room, host, phones, shot)
         for page in phones[:2]:
             page.click('.readybtn')
         host.wait_for_function('document.querySelectorAll(".slot.ready").length === 2')
@@ -574,6 +675,7 @@ def main(lang='en'):
         scores = [row['score'] for row in room.final]
         assert scores == sorted(scores, reverse=True) and scores[0] > 0, scores
         assert all(p.avatar for p in room.players.values()), 'avatars missing'
+        assert host.locator('.award').count() >= 1, 'no awards'
 
         # A phone that reloads comes back as the same player with its score.
         before = {p.name: p.evening for p in room.players.values()}
@@ -595,7 +697,9 @@ def main(lang='en'):
         for fn in (play_retrollion, play_oddone, play_auction, play_zoom):
             fn(room, host, phones, shot)
             play_again(room, host, phones, lang)
-        play_marathon(room, host, phones, shot, lang)
+        play_marathon(room, host, phones, shot, lang, late=lambda: latecomer(room, browser, base, shot, lang))
+        end_game(room, host)
+        big_text(room, host, shot)
         if lang == 'en':
             big_lobby(room, host, phones, shot)
         assert not errors, errors

@@ -49,7 +49,8 @@ class Game:
         self.stats = {}     # stat -> {pid: value}, for the awards
 
     # --- timers -------------------------------------------------------------
-    def later(self, delay: float, fn):
+    def later(self, delay: float, fn, quiet: bool = False):
+        """quiet: no state push afterwards (for a fast tick that talks to the big screen itself)."""
         gen = self.gen
 
         def run():
@@ -57,7 +58,8 @@ class Game:
                 if self.stopped or gen != self.gen:
                     return
                 fn()
-                self.room.push()
+                if not quiet:
+                    self.room.push()
         self.cancels.append(self.room.clock.later(delay, run))
 
     def until(self, delay: float):
@@ -119,7 +121,7 @@ class Game:
         raise NotImplementedError
 
     def input(self, pid, msg: dict):
-        pass
+        """Return False when nothing on any screen changed, so no state is pushed."""
 
     def player_left(self, pid):
         pass

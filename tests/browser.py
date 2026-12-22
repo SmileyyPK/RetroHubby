@@ -424,9 +424,51 @@ def play_retrollion(room, host, phones, shot, marathon=False):
         finish(room, host, shot, 'retrollion')
 
 
+def press(page, want):
+    """Fingers on exactly the wanted direction buttons (one pointer per button)."""
+    page.evaluate("""want => document.querySelectorAll('.obkey[data-key]').forEach((el, i) => {
+        const down = el.classList.contains('down'), should = want.includes(el.dataset.key);
+        const at = {pointerId: 50 + i, bubbles: true, cancelable: true, pointerType: 'touch'};
+        if (should && !down) el.dispatchEvent(new PointerEvent('pointerdown', at));
+        if (!should && down) el.dispatchEvent(new PointerEvent('pointerup', at));
+    })""", sorted(want))
+
+
+def play_brush(room, host, phones, shot, marathon=False):
+    from tests.test_brush import steer
+    if not marathon:
+        start_game(room, host, 'One Brush')
+    seen, results, deadline, game = set(), [], time.time() + 240, room.game
+    while room.phase == 'game' and room.game is game and time.time() < deadline:
+        with room.lock:
+            step, rnd = game.step, game.round
+            want = steer(game, phones)[0] if step == 'play' else set()
+            cover = game.cover()
+        key = '%d-%s' % (rnd, step)
+        if step == 'play':
+            for page in phones:
+                press(page, want)
+            if key not in seen and cover > .4:
+                seen.add(key)
+                shot(host, 'host-brush-play')
+                shot(phones[0], 'phone-brush-play')
+        elif key not in seen:
+            seen.add(key)
+            time.sleep(.5)
+            shot(host, 'host-brush-' + step)
+            shot(phones[0], 'phone-brush-' + step)
+            if step == 'reveal':
+                results.append(game.result)
+        time.sleep(.02)
+    print('brush:', [(r['percent'], r['cover'], r['neat'], r['left']) for r in results])
+    assert len(results) == game.rounds and all(r['cover'] > 60 for r in results), results
+    if not marathon:
+        finish(room, host, shot, 'brush')
+
+
 PLAY = {'reflex': play_reflex, 'ballpark': play_ballpark, 'whosaid': play_whosaid, 'panic': play_panic,
         'sketch': play_sketch, 'oddone': play_oddone, 'auction': play_auction, 'zoom': play_zoom,
-        'retrollion': play_retrollion}
+        'retrollion': play_retrollion, 'brush': play_brush}
 
 
 def play_marathon(room, host, phones, shot, lang, late=None):
@@ -694,7 +736,7 @@ def main(lang='en'):
         play_again(room, host, phones, lang)
         play_sketch(room, host, phones, shot)
         play_again(room, host, phones, lang)
-        for fn in (play_retrollion, play_oddone, play_auction, play_zoom):
+        for fn in (play_retrollion, play_oddone, play_auction, play_zoom, play_brush):
             fn(room, host, phones, shot)
             play_again(room, host, phones, lang)
         play_marathon(room, host, phones, shot, lang, late=lambda: latecomer(room, browser, base, shot, lang))

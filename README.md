@@ -94,6 +94,7 @@ in English by default; Polish is one click away in Settings, and every phone fol
 | **Odd One Out** | deduction | 3–16 | Everyone answers the same question, except one player who got a slightly different one. Find who does not fit. |
 | **Junk Auction** | bluff | 2–16 | Live bidding on absurd items. Only the appraiser knows the real value, and earns a fee when someone overpays. |
 | **Retrollion** | words | 2–16 | Name a right answer in a category that nobody else would think of. The rarer it is, the deeper you dive. |
+| **One Brush** | co-op | 2–16 | One brush on the big screen, and every phone steers only one direction. Follow the dotted shape together. |
 | **Zoom Out** | photos | 3–16 | One player photographs something nearby; the big screen zooms out from a tiny close-up while everyone guesses. |
 
 ### Reflex Rush
@@ -209,6 +210,22 @@ two or more players give the same answer, it drops one rarity. The big screen sh
 with every diver at their depth, and after each category a few of the rarest answers nobody found.
 21 categories and 837 answers, all offline: no AI or internet is used to check answers.
 
+### One Brush
+
+The big screen shows a dotted shape and a single brush. Hold the button on your phone to push the brush
+in your direction; two directions at once make a diagonal. Directions change hands every round.
+
+| | |
+|---|---|
+| 2–3 players | the four directions are shared out, so some phones get two |
+| 5 and more | one phone switches the colour: the line has two, and the wrong one paints nothing |
+| 6 and more | several phones share a direction; it is strongest when all of them press |
+| Time per shape | 50 s |
+| Points | 10 per percent (painted × neatness) + 5 per second left on a finished shape, the same for everyone |
+
+If a phone drops out, its direction goes to another player until it is back. 16 shapes, from a square to
+a star, harder towards the end of the game.
+
 ### Marathon
 
 Tick **Marathon: games in a row** under the game cards. The cards then work as a playlist: tap a card
@@ -237,6 +254,7 @@ and they all show next to the final podium.
 | Junk Auction | **Bargain hunter** (best profit on one item) |
 | Zoom Out | **Eagle eye** (most photos guessed) |
 | Retrollion | **Deepest dive** (rarest single answer) |
+| One Brush | **Steady hand** (longest time steering on the line) |
 
 More games are planned (map, music and more).
 
@@ -258,6 +276,9 @@ More games are planned (map, music and more).
 </p>
 <p align="center">
   <img src="assets/screenshots/host-retrollion.jpg" width="49%" alt="Retrollion: rarity of every answer and the dive">
+  <img src="assets/screenshots/host-brush.jpg" width="49%" alt="One Brush: three phones steer one brush">
+</p>
+<p align="center">
   <img src="assets/screenshots/host-lobby-16.jpg" width="49%" alt="Lobby with 16 players">
 </p>
 <p align="center">
@@ -404,6 +425,7 @@ retrohubby/
     auction.py     Junk Auction
     zoom.py        Zoom Out
     retrollion.py  Retrollion: answer lookup, rarity and depth
+    brush.py       One Brush: shapes, who steers what, the moving brush
   content/         questions and prompts (EN/PL), kept out of web/ so answers never reach phones early;
                    decks remember what was played in ~/.retrohubby/seen.json
   web/

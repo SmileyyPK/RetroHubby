@@ -134,3 +134,20 @@ body.phone[data-view="ask"] { overflow-y: auto; }
 .tiername { font-size: 2.2em !important; line-height: 1.1; }
 .t0 { color: #63636c !important; } .t1 { color: #a1a1aa !important; } .t2 { color: #22c55e !important; }
 .t3 { color: #38bdf8 !important; } .t4 { color: #c084fc !important; } .t5 { color: #ff2a3d !important; }
+
+/* One Brush */
+.brushphone { gap: 12px; }
+.brushphone p { margin: 0; }
+.obkeys { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.obkey {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; touch-action: none;
+  border-radius: 24px; border: 2px solid var(--red); background: var(--red-soft); color: var(--text); font-size: 1.3em;
+}
+.obkey b { font-size: 3.2em; line-height: 1; font-weight: 400; }
+.obkey:disabled { opacity: .5; }
+.obkey.down { background: var(--red); }
+.obkey.color { border-color: var(--k); background: var(--panel); }
+.obkey.color b { color: var(--k); }
+.obstars { font-size: 3.6em; display: flex; gap: .15em; }
+.obstars i { font-style: normal; color: var(--line); }
+.obstars i.on { color: var(--warn); }

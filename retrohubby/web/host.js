@@ -341,6 +341,7 @@
       () => sock.send({t: 'host', token}),
       msg => {
         if (msg.t === 'state') onState(msg);
+        else if (msg.t === 'frame') { const m = S && S.phase === 'game' && module(); if (m && m.host.frame) m.host.frame(msg); }
         else if (msg.t === 'avatar') { if (msg.data) avatars[msg.id] = msg.data; else delete avatars[msg.id]; if (S) render(); }
         else if (msg.t === 'error' && msg.code === 'auth') {
           sock.stop();

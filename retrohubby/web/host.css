@@ -317,3 +317,27 @@ section { height: 100%; }
 
 .rlanswers.many { display: grid; grid-template-columns: 1fr 1fr; gap: .35em .6em; width: 100%; font-size: .78em; }
 .rlanswers.many .rlrow { grid-template-columns: auto 5em 1fr auto auto; gap: .45em; padding: .25em .5em; }
+
+/* One Brush */
+.game > div.onebrush:first-child { display: grid; grid-template-columns: auto 19em; gap: 2em; justify-content: center; align-items: center; justify-items: center; }
+.obboard { display: grid; grid-template-columns: 9em auto 9em; grid-template-areas: ". up ." "left frame right" ". down ."; gap: .5em; align-items: center; justify-items: center; }
+.obframe { grid-area: frame; padding: 0; border-radius: 20px; overflow: hidden; line-height: 0; }
+.obcanvas { width: min(56vh, 46vw); height: min(56vh, 46vw); }
+.obteam { display: flex; align-items: center; gap: .6em; color: var(--muted); }
+.obteam.up { grid-area: up; } .obteam.down { grid-area: down; } .obteam.left { grid-area: left; } .obteam.right { grid-area: right; }
+.obteam.left, .obteam.right { flex-direction: column; }
+.obteam > b { width: 1.9em; height: 1.9em; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--dim); }
+.obteam.lit > b { background: var(--red); border-color: var(--red); color: #fff; }
+.obteam > span { display: flex; flex-wrap: wrap; justify-content: center; gap: .1em .7em; }
+.obteam i { font-style: normal; font-weight: 700; color: var(--c); }
+.obboard.many .obteam > span { font-size: .8em; }
+.obside { display: flex; flex-direction: column; align-items: center; gap: .8em; text-align: center; }
+.obside h1 { font-size: 3em; font-weight: 400; margin: 0; color: var(--red); }
+.obside p { margin: 0; line-height: 1.45; }
+.obside .timer { font-size: 2em; color: var(--muted); }
+.obside .pts { color: var(--ok); font-size: 1.4em; }
+.obstars { font-size: 3em; display: flex; gap: .15em; }
+.obstars i { font-style: normal; color: var(--line); }
+.obstars i.on { color: var(--warn); }
+.obcolor { display: flex; align-items: center; gap: .6em; }
+.obcolor i { width: 1.3em; height: 1.3em; border-radius: 50%; }

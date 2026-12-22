@@ -115,7 +115,8 @@ class Room:
             elif kind == 'join':
                 self.join(conn, msg)
             elif conn in self.conns:
-                self.player_command(self.conns[conn], kind, msg)
+                if self.player_command(self.conns[conn], kind, msg) is False:
+                    return
             else:
                 return
             self.push()
@@ -401,7 +402,7 @@ class Room:
             else:
                 p.name = name
         elif kind == 'input' and self.phase == 'game' and self.game:
-            self.game.input(pid, msg)
+            return self.game.input(pid, msg)
         elif kind == 'leave':
             self.remove(pid, 'left')
 
@@ -447,6 +448,14 @@ class Room:
         if self.marathon:
             state['marathon']['in'] = p.id in self.marathon['roster']
         return state
+
+    def send_hosts(self, msg: dict):
+        """A light message for the big screen only, e.g. a moving brush between two full states."""
+        text = json.dumps(msg)
+        with self.lock:
+            for conn in list(self.hosts):
+                if not conn.send(text):
+                    self.hosts.discard(conn)
 
     def push(self):
         with self.lock:

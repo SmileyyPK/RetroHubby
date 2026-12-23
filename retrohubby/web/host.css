@@ -399,3 +399,9 @@ section { height: 100%; }
   .desc { min-height: 1.3em; }
   .start { padding: .55em; margin-top: 0; }
 }
+
+/* a marathon of 10 or more games: one compact line per award */
+.awards.column.dense { padding-top: .8em; padding-bottom: .6em; }
+.awards.column.dense .awardgrid { gap: .25em; }
+.awards.column.dense .award { padding: .15em .6em; line-height: 1.15; }
+.awards.column.dense .award .avatar { width: 24px !important; height: 24px !important; }

@@ -189,7 +189,7 @@
   // A game's one or two titles fit under the podium; a marathon's (one per game) get their own column.
   function awards(column) {
     if (!S.awards || !S.awards.length) return null;
-    return h(column ? 'div.panel.awards.column' : 'div.awards', null,
+    return h(column ? 'div.panel.awards.column' + (S.awards.length > 9 ? '.dense' : '') : 'div.awards', null,
       h('h2', null, t('awards')),
       h('div.awardgrid', null, S.awards.map(a => h('div.award', null,
         h('div.faces', null, a.ids.slice(0, 3).map(id => av(player(id), 30))),

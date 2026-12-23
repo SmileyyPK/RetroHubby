@@ -616,6 +616,12 @@ def play_marathon(room, host, phones, shot, lang, late=None):
     assert host.locator('h1.pixel').first.inner_text().lower() == ('marathon results' if lang == 'en' else 'wyniki maratonu')
     time.sleep(.5)
     shot(host, 'host-marathon-results')
+    for size in ({'width': 1280, 'height': 720}, {'width': 1600, 'height': 900}):      # every award is visible
+        host.set_viewport_size(size)
+        time.sleep(.3)
+        box = host.locator('.awards.column').bounding_box()
+        last = host.locator('.awards.column .award').last.bounding_box()
+        assert last['y'] + last['height'] <= box['y'] + box['height'], (size, box, last)
     play_again(room, host, phones, lang)
     host.click('.marathon')       # back to single games for the next run
     host.wait_for_selector('.marathon:not(.on)')

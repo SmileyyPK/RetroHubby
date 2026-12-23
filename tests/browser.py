@@ -466,9 +466,122 @@ def play_brush(room, host, phones, shot, marathon=False):
         finish(room, host, shot, 'brush')
 
 
+def play_beat(room, host, phones, shot, marathon=False):
+    """Every phone taps its own notes at the right moment (by the server's clock)."""
+    if not marathon:
+        start_game(room, host, 'Beat Squad')
+    seen, game, rows = set(), room.game, []
+    deadline = time.time() + 240
+    ids = [next(p.id for p in room.players.values() if p.name == n) for n in NAMES]
+    tapped = set()
+    while room.phase == 'game' and room.game is game and time.time() < deadline:
+        with room.lock:
+            step, rnd, now = game.step, game.round, room.clock.now()
+            pos = (now - game.start) / game.eighth
+            due = [(i, pid, s) for i, pid in enumerate(ids) for s in game.notes[game.part[pid]]
+                   if (rnd, pid, s) not in tapped and -.02 < now - (game.start + s * game.eighth) < .12] if step == 'play' else []
+        for i, pid, s in due:
+            tapped.add((rnd, pid, s))
+            phones[i].evaluate("""() => { const el = document.querySelector('.btpad');
+                if (el) el.dispatchEvent(new PointerEvent('pointerdown', {pointerId: 9, bubbles: true, cancelable: true})); }""")
+        key = '%d-%s' % (rnd, step)
+        if key not in seen and (step != 'play' or pos > 20):
+            seen.add(key)
+            if step != 'play':
+                time.sleep(.5)
+            shot(host, 'host-beat-' + step)
+            shot(phones[0], 'phone-beat-' + step)
+            if step == 'reveal':
+                rows += [r['accuracy'] for r in game.rows]
+        time.sleep(.004)
+    print('beat accuracy:', rows, 'lag %.3f' % game.lag)
+    assert len(rows) == 3 * game.rounds and sum(rows) / len(rows) > 50, rows
+    if not marathon:
+        finish(room, host, shot, 'beat')
+
+
+def play_racer(room, host, phones, shot, marathon=False):
+    """Slide a finger on every steering wheel, following the road."""
+    from tests.test_last_games import wheel
+    if not marathon:
+        start_game(room, host, 'Tilt Racer')
+    seen, game, rows = set(), room.game, []
+    deadline = time.time() + 300
+    ids = [next(p.id for p in room.players.values() if p.name == n) for n in NAMES]
+    while room.phase == 'game' and room.game is game and time.time() < deadline:
+        with room.lock:
+            step, rnd = game.step, game.round
+            steer = [wheel(game, pid) for pid in ids]
+            far = max(c.at for c in game.cars.values())
+        if step == 'play':
+            for page, value in zip(phones, steer):
+                page.evaluate("""v => { const el = document.querySelector('.trzone'); if (!el) return;
+                    const x = 195, at = {pointerId: 7, bubbles: true, cancelable: true};
+                    el.dispatchEvent(new PointerEvent('pointerdown', {...at, clientX: x}));
+                    el.dispatchEvent(new PointerEvent('pointermove', {...at, clientX: x + v * innerWidth * .28})); }""", value)
+        key = '%d-%s' % (rnd, step)
+        if key not in seen and (step != 'play' or far > 90):
+            seen.add(key)
+            time.sleep(.5 if step != 'play' else 0)
+            shot(host, 'host-racer-' + step)
+            shot(phones[0], 'phone-racer-' + step)
+            if step == 'reveal':
+                rows += [r['time'] for r in game.rows]
+        time.sleep(.03)
+    print('race times:', rows)
+    assert len(rows) == 3 * game.rounds and all(rows), rows
+    if not marathon:
+        finish(room, host, shot, 'racer')
+
+
+def play_pindrop(room, host, phones, shot, marathon=False):
+    """Tap the middle of the map (its coordinates are known), zoom, drag, tap again, lock in."""
+    if not marathon:
+        start_game(room, host, 'Pin Drop')
+    seen, game = set(), room.game
+    deadline = time.time() + 150
+    ids = [next(p.id for p in room.players.values() if p.name == n) for n in NAMES]
+    while room.phase == 'game' and room.game is game and time.time() < deadline:
+        with room.lock:
+            step, rnd = game.step, game.round
+        key = '%d-%s' % (rnd, step)
+        if key not in seen:
+            seen.add(key)
+            time.sleep(.6)
+            if step == 'answer':
+                for i, page in enumerate(phones):
+                    page.wait_for_selector('.pinpad')
+                    box = page.locator('.pinpad').bounding_box()
+                    x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+                    page.mouse.click(x, y)
+                    until(lambda: ids[i] in game.pins)
+                    k = max(box['width'] / 360, box['height'] / 142)
+                    lon, lat = game.pins[ids[i]]
+                    assert abs(lon - 15) < 1 and abs(lat - (84 - box['height'] / 2 / k)) < 1, (lon, lat)
+                    page.click('.pinzoom button:first-child')
+                    page.mouse.move(x, y)
+                    page.mouse.down()
+                    page.mouse.move(x - 70 * i, y - 40, steps=5)
+                    page.mouse.up()
+                    assert game.pins[ids[i]] == [lon, lat], 'dragging must not move the pin'
+                    page.mouse.click(x, y + 30 * i)
+                    until(lambda: game.pins[ids[i]] != [lon, lat])
+                    if i == 0:
+                        shot(page, 'phone-pindrop-answer')
+                        shot(host, 'host-pindrop-answer')
+                    page.click('.pinphone .btn.primary')
+            else:
+                shot(host, 'host-pindrop-reveal')
+                shot(phones[0], 'phone-pindrop-reveal')
+        time.sleep(.05)
+    assert all(s > 0 for s in game.score.values()), game.score
+    if not marathon:
+        finish(room, host, shot, 'pindrop')
+
+
 PLAY = {'reflex': play_reflex, 'ballpark': play_ballpark, 'whosaid': play_whosaid, 'panic': play_panic,
         'sketch': play_sketch, 'oddone': play_oddone, 'auction': play_auction, 'zoom': play_zoom,
-        'retrollion': play_retrollion, 'brush': play_brush}
+        'retrollion': play_retrollion, 'brush': play_brush, 'beat': play_beat, 'racer': play_racer, 'pindrop': play_pindrop}
 
 
 def play_marathon(room, host, phones, shot, lang, late=None):
@@ -477,7 +590,7 @@ def play_marathon(room, host, phones, shot, lang, late=None):
     marathon_picker(host, shot)
     shot(host, 'host-lobby-marathon')
     host.click('.start')
-    played, deadline = [], time.time() + 600
+    played, deadline = [], time.time() + 1500
     while room.phase != 'results' and time.time() < deadline:
         if room.phase == 'game':
             gid = room.game.id
@@ -626,6 +739,13 @@ def big_lobby(room, host, phones, shot):
         assert size[0] <= size[1] + 1, size
     time.sleep(.3)
     shot(host, 'host-lobby-16')
+    host.set_viewport_size({'width': 1280, 'height': 720})     # a small TV or laptop
+    time.sleep(.3)
+    shot(host, 'host-lobby-16-720')
+    for panel in host.locator('.lobby .panel:not(.join)').all():
+        size = panel.evaluate('el => [el.scrollHeight, el.clientHeight]')
+        assert size[0] <= size[1] + 1, size
+    host.set_viewport_size({'width': 1600, 'height': 900})
     host.click('.gamecard:has-text("Ballpark")')
     host.click('.start')
     host.wait_for_selector('#stage .game')
@@ -736,7 +856,7 @@ def main(lang='en'):
         play_again(room, host, phones, lang)
         play_sketch(room, host, phones, shot)
         play_again(room, host, phones, lang)
-        for fn in (play_retrollion, play_oddone, play_auction, play_zoom, play_brush):
+        for fn in (play_retrollion, play_oddone, play_auction, play_zoom, play_brush, play_beat, play_racer, play_pindrop):
             fn(room, host, phones, shot)
             play_again(room, host, phones, lang)
         play_marathon(room, host, phones, shot, lang, late=lambda: latecomer(room, browser, base, shot, lang))

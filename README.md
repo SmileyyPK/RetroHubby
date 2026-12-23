@@ -95,6 +95,9 @@ in English by default; Polish is one click away in Settings, and every phone fol
 | **Junk Auction** | bluff | 2–16 | Live bidding on absurd items. Only the appraiser knows the real value, and earns a fee when someone overpays. |
 | **Retrollion** | words | 2–16 | Name a right answer in a category that nobody else would think of. The rarer it is, the deeper you dive. |
 | **One Brush** | co-op | 2–16 | One brush on the big screen, and every phone steers only one direction. Follow the dotted shape together. |
+| **Beat Squad** | rhythm | 2–16 | The group is a drum machine: every phone is one drum. Tap in time and stay in sync with the others. |
+| **Tilt Racer** | skill | 2–16 | A race on the big screen; the phone is the steering wheel. |
+| **Pin Drop** | trivia | 2–16 | Find a famous place on an offline world map on your phone and drop a pin. The closer, the better. |
 | **Zoom Out** | photos | 3–16 | One player photographs something nearby; the big screen zooms out from a tiny close-up while everyone guesses. |
 
 ### Reflex Rush
@@ -226,6 +229,39 @@ in your direction; two directions at once make a diagonal. Directions change han
 If a phone drops out, its direction goes to another player until it is back. 16 shapes, from a square to
 a star, harder towards the end of the game.
 
+### Beat Squad
+
+Each round is 8 bars of a two-bar drum pattern, faster (88 to 124 BPM) and trickier every time. You play
+one drum: kick, snare, hat or bell. Tap the pad when your dots reach the white line; the big screen keeps
+the beat and plays every hit.
+
+| | |
+|---|---|
+| Perfect / Good | within 55 ms / 120 ms of the beat |
+| Own points | up to 700; a tap next to the beat takes a little away, so mashing does not pay |
+| Squad points | up to 300, the same for everyone who plays, for beats you hit together |
+
+Taps are timed on the phone against the computer's clock, so Wi-Fi delay costs nothing. A TV that plays
+sound late is measured from everyone's taps and corrected.
+
+### Tilt Racer
+
+Cars drive by themselves; you only steer. Two laps on each of 5 tracks, one race per round (2, 3 or 5 races
+for the 3, 5 or 8 rounds setting). Grass slows you down, yellow arrows speed you up, and a car stuck off
+the road is put back. When the first car finishes, the others have 15 seconds left. Points go by place,
+as in Reflex Rush.
+
+**Steering:** hold your thumb on the wheel and slide it left or right. Tilting the phone takes over
+where the browser shares its motion sensor. Most browsers, including Safari and Chrome, share it only over
+HTTPS, while RetroHubby runs on plain HTTP in your Wi-Fi, so expect to steer by touch.
+
+### Pin Drop
+
+The big screen names a place (a landmark, a city, a mountain). On your phone drag the map, pinch or use
+**+ / −** to zoom, tap to drop a pin and **Lock in**; you have 35 seconds. A pin that was not locked in still counts.
+Within 100 km you get 1000 points, about 660 at 1000 km off and 170 at 4000 km. The reveal shows every pin and its
+distance. 56 places in English and Polish; the map works offline.
+
 ### Marathon
 
 Tick **Marathon: games in a row** under the game cards. The cards then work as a playlist: tap a card
@@ -255,8 +291,9 @@ and they all show next to the final podium.
 | Zoom Out | **Eagle eye** (most photos guessed) |
 | Retrollion | **Deepest dive** (rarest single answer) |
 | One Brush | **Steady hand** (longest time steering on the line) |
-
-More games are planned (map, music and more).
+| Beat Squad | **Human metronome** (most perfect hits) |
+| Tilt Racer | **Lead foot** (fastest lap) |
+| Pin Drop | **Navigator** (closest pin) |
 
 <p align="center">
   <img src="assets/screenshots/host-ballpark.jpg" width="49%" alt="Ballpark: bet on the closest guess">
@@ -279,6 +316,11 @@ More games are planned (map, music and more).
   <img src="assets/screenshots/host-brush.jpg" width="49%" alt="One Brush: three phones steer one brush">
 </p>
 <p align="center">
+  <img src="assets/screenshots/host-beat.jpg" width="49%" alt="Beat Squad: every phone is one drum">
+  <img src="assets/screenshots/host-racer.jpg" width="49%" alt="Tilt Racer: the race on the big screen">
+</p>
+<p align="center">
+  <img src="assets/screenshots/host-pindrop.jpg" width="49%" alt="Pin Drop: every pin and its distance">
   <img src="assets/screenshots/host-lobby-16.jpg" width="49%" alt="Lobby with 16 players">
 </p>
 <p align="center">
@@ -333,7 +375,7 @@ Open **Settings** in the top-right corner of the host screen.
 | Setting | Options | Default |
 |---|---|---|
 | Language | English, Polski | English |
-| Rounds | 3, 5, 8 (Who Said It?: 2, 3, 4 prompts; Sketch Relay: 1, 1, 2 relays) | 5 |
+| Rounds | 3, 5, 8 (Who Said It?: 2, 3, 4 prompts; Sketch Relay: 1, 1, 2 relays; Tilt Racer: 2, 3, 5 races) | 5 |
 | Lobby size | 8, 10, 12, 14, 16 players | 8 |
 | Volume | Off, 25, 50, 75, 100 | 75 |
 | Text size | 100 %, 115 % on game and result screens, for a TV across the room (the lobby keeps its layout) | 100 % |
@@ -426,6 +468,9 @@ retrohubby/
     zoom.py        Zoom Out
     retrollion.py  Retrollion: answer lookup, rarity and depth
     brush.py       One Brush: shapes, who steers what, the moving brush
+    beat.py        Beat Squad: patterns, clock sync, timing
+    racer.py       Tilt Racer: tracks, cars, laps
+    pindrop.py     Pin Drop: distance and points
   content/         questions and prompts (EN/PL), kept out of web/ so answers never reach phones early;
                    decks remember what was played in ~/.retrohubby/seen.json
   web/
@@ -433,6 +478,7 @@ retrohubby/
     phone.html/js/css  controller: join, avatar, own result
     games/<id>.js      each game's big-screen and phone views
     common.js          texts, DOM helper, reconnecting socket
+    world.json         coastlines and borders for Pin Drop
     i18n.json          every interface text in English and Polish
 packaging/         build.py (PyInstaller + smoke test), make_icon.py
 tests/             unit tests + browser.py (end-to-end in Chromium)
@@ -465,7 +511,7 @@ Fonts: [Space Grotesk](https://github.com/floriankarsten/space-grotesk),
 [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) and
 [Silkscreen](https://github.com/googlefonts/silkscreen), all under the SIL Open Font License
 (license files in `retrohubby/web/fonts`). QR code generator by Kazuhiko Arase, MIT
-(`retrohubby/web/qr-license.txt`).
+(`retrohubby/web/qr-license.txt`). Map data: [Natural Earth](https://www.naturalearthdata.com), public domain.
 
 ---
 

@@ -457,6 +457,13 @@ class Room:
                 if not conn.send(text):
                     self.hosts.discard(conn)
 
+    def send_phone(self, pid, msg: dict):
+        """A light message for one phone, e.g. how well a tap was timed."""
+        with self.lock:
+            p = self.players.get(pid)
+            if p and p.conn:
+                p.conn.send(json.dumps(msg))
+
     def push(self):
         with self.lock:
             state = self.host_state()

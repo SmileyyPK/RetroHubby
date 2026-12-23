@@ -151,3 +151,41 @@ body.phone[data-view="ask"] { overflow-y: auto; }
 .obstars { font-size: 3.6em; display: flex; gap: .15em; }
 .obstars i { font-style: normal; color: var(--line); }
 .obstars i.on { color: var(--warn); }
+
+/* Beat Squad */
+.beatphone { gap: 14px; justify-content: center; align-items: stretch; }
+.beatphone .drum { color: var(--p); font-size: 3em; font-weight: 400; margin: 0; }
+.beatphone p { margin: 0; }
+.btdots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+.btdots i { aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--line); }
+.btdots i.on { background: var(--p); border-color: var(--p); }
+.btlane { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.btpad { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; touch-action: none;
+  border-radius: 28px; border: 3px solid var(--p); background: var(--panel); color: var(--text); }
+.btpad:active { background: #1c1c1f; }
+.btpad b { font-size: 2.4em; font-weight: 400; color: var(--p); }
+.btpad .count { font-size: 3.4em; height: 1.1em; line-height: 1.1; }
+.btgrade { height: 1.4em; font-size: 1.6em; color: var(--muted); }
+.btgrade.perfect { color: var(--ok); } .btgrade.good { color: var(--warn); } .btgrade.miss { color: var(--dim); }
+
+/* Tilt Racer */
+.racerphone { gap: 12px; }
+.trmode { margin-left: auto; }
+.trzone { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; touch-action: none;
+  border-radius: 28px; border: 1px solid var(--line); background: var(--panel); padding: 18px; }
+.trwheel { position: relative; width: min(60vw, 40vh); aspect-ratio: 1; border-radius: 50%; border: 22px solid var(--c); pointer-events: none; }
+.trwheel::after { content: ""; position: absolute; inset: 36%; border-radius: 50%; background: var(--c); }
+.trwheel i { position: absolute; background: var(--c); }
+.trwheel i:nth-child(1) { left: 0; right: 0; top: 46%; height: 8%; }
+.trwheel i:nth-child(2) { left: 46%; width: 8%; top: 50%; bottom: 0; }
+.trarrows { display: flex; justify-content: space-between; width: 100%; color: var(--dim); font-size: 2em; pointer-events: none; }
+.trzone p { margin: 0; pointer-events: none; }
+
+/* Pin Drop */
+.pinphone { gap: 10px; }
+.pinphone h2 { margin: 0; font-size: 1.5em; }
+.pinwrap { flex: 1; position: relative; min-height: 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); }
+.pinwrap.locked { opacity: .6; pointer-events: none; }
+.pinpad { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.pinzoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+.pinzoom button { width: 48px; height: 48px; border-radius: 14px; border: 1px solid var(--line); background: rgba(16,16,18,.9); color: var(--text); font-size: 1.6em; line-height: 1; padding: 0; }

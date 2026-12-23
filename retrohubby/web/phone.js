@@ -235,6 +235,11 @@
   }
 
   function onMessage(msg) {
+    if (msg.t === 'frame') {      // light messages between two states: nothing to rebuild
+      const m = module();
+      if (m && m.phone.frame) m.phone.frame(msg);
+      return;
+    }
     if (msg.t === 'welcome') {
       me = msg; room = msg.room;
       store.set('room', room); store.set(tokenKey(), msg.token);

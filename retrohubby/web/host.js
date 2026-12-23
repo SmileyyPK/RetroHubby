@@ -104,7 +104,7 @@
                 render();
               }},
             marathon && on ? h('i.order.mono', null, String(order + 1)) : null,
-            h('b.pixel', null, g.title), h('span.dim.small.mono', null, t('players_min', {n: g.min})));
+            h('b.pixel', null, g.title), h('span.dim.small.mono', {title: t('players_min', {n: g.min})}, g.min + '+'));
           })),
           h('div.mrow', null,
             h('button.marathon' + (marathon ? '.on' : ''), {'aria-pressed': String(marathon), onclick: () => {
